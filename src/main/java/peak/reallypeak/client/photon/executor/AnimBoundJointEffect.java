@@ -3,12 +3,16 @@ package peak.reallypeak.client.photon.executor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXRuntime;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
+import yesman.epicfight.main.EpicFightSharedConstants;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import java.util.ArrayList;
@@ -39,40 +43,26 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
 
     @Override //Directly taken from EntityEffectExecutor
     public void start() {
-        if (!entity.isAlive()) return;
-
-        var effects = CACHE.computeIfAbsent(entity, p -> new ArrayList<>());
-        if (shouldSkipStart(effects)) {
-            return;
-        }
-        resetFinishedNotification();
-        this.runtime = fx.createRuntime();
-        var root = this.runtime.getRoot();
-        root.updatePos(entity.getEyePosition().toVector3f().add(offset.x, offset.y, offset.z));
-        root.updateRotation(rotation);
-        root.updateScale(scale);
-        this.runtime.emit(this, delay);
-        effects.add(this);
+       super.start();
+        if(EpicFightSharedConstants.IS_DEV_ENV) entity.sendSystemMessage(Component.literal("AnimBoundEffek fired"));
     }
+
+    private boolean armed = false;
+    private int waited = 0;
 
     @Override
     public void updateFXObjectTick(IFXObject fxObject) {
         super.updateFXObjectTick(fxObject);
-        var cachedPatch = this.getCachedPatch();
-        detectInterruptions(runtime, cachedPatch, this.bound_Animation, this.forcedDeath);
+        if (runtime == null || fxObject != runtime.root) return;   // root only: once per tick, not once per object
+        var patch = getCachedPatch();
+        if (patch == null || !runtime.isValid() || !runtime.isAlive()) return;
+        var player = patch.getAnimator().getPlayerFor(bound_Animation);
+        if (player == null) return;
 
-    }
-
-    /** Detect interruptions in Animation when playing back an FX and destroy the FX if the animation is interrupted **/
-    public static void detectInterruptions(FXRuntime runtime, LivingEntityPatch<?> entityPatch, AnimationManager.AnimationAccessor<? extends DynamicAnimation> bound_Animation, boolean forcedDeath){
-        if(runtime != null && runtime.isValid() && runtime.isAlive()){
-           var AnimPlayer = entityPatch.getAnimator().getPlayerFor(bound_Animation);
-           if(AnimPlayer != null){
-               var cur_anim = AnimPlayer.getAnimation();
-               if(cur_anim != bound_Animation){
-                   runtime.destroy(forcedDeath);
-               }
-           }
+        if (player.getRealAnimation() == bound_Animation) {
+            armed = true;                                          // the real animation is running
+        } else if (armed || ++waited > 20) {                       // interrupted, or it never started
+            runtime.destroy(forcedDeath);
         }
     }
 

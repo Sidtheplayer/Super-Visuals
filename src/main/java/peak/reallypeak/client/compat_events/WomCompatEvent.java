@@ -4,20 +4,21 @@ import com.lowdragmc.photon.Photon;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
-import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.womp.api.animation.AnimUtils;
 import org.joml.Vector3f;
 import peak.reallypeak.SuperVisuals;
 import peak.reallypeak.Utils.EFUtils;
 import peak.reallypeak.client.photon.executor.AnimBoundJointEffect;
 import reascer.wom.gameasset.animations.weapons.AnimsNapoleon;
+import yesman.epicfight.api.animation.AnimationManager;
 import yesman.epicfight.api.animation.Joint;
-import yesman.epicfight.api.animation.property.AnimationEvent;
+import yesman.epicfight.api.animation.property.AnimationProperty;
+import yesman.epicfight.api.client.animation.property.ClientAnimationProperties;
 import yesman.epicfight.api.event.EpicFightEventHooks;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.compat.ICompatModule;
@@ -30,90 +31,93 @@ public class WomCompatEvent implements ICompatModule {
         return SuperVisuals.id(x).toString();
     }
 
-    public static void registerEventHookWom(FMLLoadCompleteEvent event) {
-
-        int overload_delay = 0;
-
-        AnimsNapoleon.NAPOLEON_OVERLOAD.get().addEvents(
-                AnimationEvent.InTimeEvent.create(8.5f, ((entitypatch, animation, params) -> {
-                    FX smoke = FXHelper.getFX(SuperVisuals.id("nepo_smokeburst"));
-                    if (smoke == null) return;
-
-                    Joint joint = Armatures.BIPED.get().toolR;
-                    Level level = entitypatch.getOriginal().level();
-                    Entity entity = entitypatch.getOriginal();
-
-                    // Base smoke
-                    AnimBoundJointEffect center = new AnimBoundJointEffect(
-                            smoke, level, entity,
-                            joint,
-                            new Vec3f(0, 0, -1.5f),
-                            EntityEffectExecutor.AutoRotate.NONE,
-                            true,
-                            animation.get().getAccessor()
-                    );
-
-                    center.setRotation(-90, 0, 0);
-                    center.setAllowMulti(true);
-                    center.setForcedDeath(false);
-                    center.setDelay(overload_delay);
-                    center.start();
+    public static void hookOnToWomAnimations(FMLClientSetupEvent event) {
 
 
-                    // First radial instance
-                    AnimBoundJointEffect first = new AnimBoundJointEffect(
-                            smoke, level, entity,
-                            joint,
-                            new Vec3f(0.6f, 0, -1.5f),
-                            EntityEffectExecutor.AutoRotate.NONE,
-                            true,
-                            animation.get().getAccessor()
-                    );
+        int overload_delay = EFUtils.AnimationTimeUtils.getWholeTicksFromAnimTime(0.0f);
 
-                    first.setRotation(-90, 0, 0);
-                    first.setAllowMulti(true);
-                    first.setForcedDeath(false);
-                    first.setDelay(overload_delay);
-                    first.start();
+        EpicFightEventHooks.Animation.BEGIN.registerEvent(evt -> {
+            var patch = evt.getEntityPatch();
+            if (!patch.isLogicalClient()) return;
+            if (evt.getAnimation().id() == AnimsNapoleon.NAPOLEON_OVERLOAD.id()) {
 
+                FX smoke = FXHelper.getFX(SuperVisuals.id("nepo_smokeburst"));
+                if (smoke == null) return;
 
-                    // Second radial instance
-                    AnimBoundJointEffect second = new AnimBoundJointEffect(
-                            smoke, level, entity,
-                            joint,
-                            new Vec3f(-0.3f, 0, -1.5f),
-                            EntityEffectExecutor.AutoRotate.NONE,
-                            true,
-                            animation.get().getAccessor()
-                    );
+                Joint joint = Armatures.BIPED.get().toolR;
+                Level level = patch.getOriginal().level();
+                Entity entity = patch.getOriginal();
 
-                    second.setRotation(-90, 120, 0);
-                    second.setAllowMulti(true);
-                    second.setForcedDeath(false);
-                    second.setDelay(overload_delay);
-                    second.start();
+                // Base smoke
+                AnimBoundJointEffect center = new AnimBoundJointEffect(
+                        smoke, level, entity,
+                        joint,
+                        new Vec3f(0, 0, -1.5f),
+                        EntityEffectExecutor.AutoRotate.NONE,
+                        true,
+                        evt.getAnimation()
+                );
+
+                center.setRotation(-90, 0, 0);
+                center.setAllowMulti(true);
+                center.setForcedDeath(false);
+                center.setDelay(overload_delay);
+                center.start();
 
 
-                    // Third radial instance
-                    AnimBoundJointEffect third = new AnimBoundJointEffect(
-                            smoke, level, entity,
-                            joint,
-                            new Vec3f(-0.3f, 0, -1.5f),
-                            EntityEffectExecutor.AutoRotate.NONE,
-                            true,
-                            animation.get().getAccessor()
-                    );
+                // First radial instance
+                AnimBoundJointEffect first = new AnimBoundJointEffect(
+                        smoke, level, entity,
+                        joint,
+                        new Vec3f(0.6f, 0, -1.5f),
+                        EntityEffectExecutor.AutoRotate.NONE,
+                        true,
+                        evt.getAnimation()
+                );
 
-                    third.setRotation(-90, 240, 0);
-                    third.setAllowMulti(true);
-                    third.setForcedDeath(false);
-                    third.setDelay(overload_delay);
-                    third.start();
-                }), AnimationEvent.Side.CLIENT)
-        );
+                first.setRotation(0, 0, -10);
+                first.setAllowMulti(true);
+                first.setForcedDeath(false);
+                first.setDelay(overload_delay);
+                first.start();
 
 
+                // Second radial instance
+                AnimBoundJointEffect second = new AnimBoundJointEffect(
+                        smoke, level, entity,
+                        joint,
+                        new Vec3f(-0.3f, 0, -1.5f),
+                        EntityEffectExecutor.AutoRotate.NONE,
+                        true,
+                        evt.getAnimation()
+                );
 
+                second.setRotation(0, 0, 120);
+                second.setAllowMulti(true);
+                second.setForcedDeath(false);
+                second.setDelay(overload_delay);
+                second.start();
+
+
+                // Third radial instance
+                AnimBoundJointEffect third = new AnimBoundJointEffect(
+                        smoke, level, entity,
+                        joint,
+                        new Vec3f(-0.3f, 0, -1.5f),
+                        EntityEffectExecutor.AutoRotate.NONE,
+                        true,
+                        evt.getAnimation()
+                );
+
+                third.setRotation(0, 0, 250);
+                third.setAllowMulti(true);
+                third.setForcedDeath(false);
+                third.setDelay(overload_delay);
+                third.start();
+            }
+
+
+        }, getSubID("wom_additions") );
 
     }
 
@@ -130,7 +134,7 @@ public class WomCompatEvent implements ICompatModule {
 
     @Override
     public void onModEventBusClient(IEventBus iEventBus) {
-       iEventBus.addListener(EventPriority.LOWEST ,WomCompatEvent::registerEventHookWom);
+       iEventBus.addListener(WomCompatEvent::hookOnToWomAnimations);
     }
 
     @Override
