@@ -9,7 +9,8 @@
     "WomReusableEventsMixin"
   ],
   "client": [
-    "AraTrailParticleRendererMixin"
+    "AraTrailParticleRendererMixin",
+    "MixinParticleEngine"
   ],
   "injectors": {
     "defaultRequire": 1

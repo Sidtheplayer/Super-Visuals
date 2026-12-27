@@ -11,7 +11,15 @@ import yesman.epicfight.api.animation.types.DynamicAnimation;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 public class AnimBoundJointEffect extends JointTrackedEntityEffect{
+
+    public static Map<Entity, List<AnimBoundJointEffect>> CACHE = new HashMap<>();
+
 
     private final AnimationManager.AnimationAccessor<? extends DynamicAnimation> bound_Animation;
 
@@ -29,9 +37,22 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
         this.bound_Animation = boundAnimation;
     }
 
-    @Override
+    @Override //Directly taken from EntityEffectExecutor
     public void start() {
-        super.start();
+        if (!entity.isAlive()) return;
+
+        var effects = CACHE.computeIfAbsent(entity, p -> new ArrayList<>());
+        if (shouldSkipStart(effects)) {
+            return;
+        }
+        resetFinishedNotification();
+        this.runtime = fx.createRuntime();
+        var root = this.runtime.getRoot();
+        root.updatePos(entity.getEyePosition().toVector3f().add(offset.x, offset.y, offset.z));
+        root.updateRotation(rotation);
+        root.updateScale(scale);
+        this.runtime.emit(this, delay);
+        effects.add(this);
     }
 
     @Override
