@@ -1,0 +1,42 @@
+{
+	"trail_effects": [
+		{
+			"start_time": 0.05,
+			"end_time": 1.30,
+			"joint": "Tool_R",
+			"item_skin_hand": "main_hand"
+		},
+ {
+      "start_time": 0.1,
+      "end_time": 0.4,
+      "joint": "Tool_R",
+      "item_skin_hand": "main_hand",
+      "lifetime": 8,
+      "texture_path": "photon:sv_distort_trail",
+      "particle_type" : "super_visuals:trail_proxy"
+    },
+    {
+      "start_time": 0.1,
+      "end_time": 0.4,
+      "joint": "Tool_R",
+      "item_skin_hand": "main_hand",
+      "color": [255, 255, 255],
+      "texture_path": "wom:textures/particle/staff/weapon_trail/basic.png",
+      "particle_type" : "super_visuals:trail_proxy"
+    },
+    {
+      "start_time": 0.1,
+      "end_time": 0.4,
+      "fade_time": 0.5,
+      "joint": "Tool_R",
+      "item_skin_hand": "off_hand",
+      "begin_pos": [-0.25, 0.2, -1.25],
+      "end_pos": [0.25, 0.4, -2.65],
+      "lifetime": 8,
+      "interpolations": 4,
+      "color": [255, 255, 255],
+      "texture_path": "wom:textures/particle/staff/weapon_trail/basic.png",
+      "particle_type" : "epicfight:swing_trail"
+    }
+	]
+}

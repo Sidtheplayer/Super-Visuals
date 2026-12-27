@@ -1,0 +1,12 @@
+{
+	"renderer": "wom:herrscher",
+    "trail": {
+    	"color": [0, 0, 0],
+    	"begin_pos": [0.0, 0.0, -0.2],
+    	"end_pos": [0.0, 0.0, -1.7],
+    	"lifetime": 4,
+		"interpolations": 12,
+    	"texture_path": "wom:textures/particle/ender_blaster/weapon_trail/basic.png_m_1.35",
+    	"particle_type": "super_visuals:trail_proxy"
+    }
+}

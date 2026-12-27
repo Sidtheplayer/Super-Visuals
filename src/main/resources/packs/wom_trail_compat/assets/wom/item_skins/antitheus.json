@@ -1,0 +1,11 @@
+{
+    "trail": {
+    	"color": [1, 1, 2],
+    	"begin_pos": [0.0, 0.3, -1.6],
+    	"end_pos": [0.0, 0.7, -2.4],
+    	"lifetime": 25,
+		"interpolations": 24,
+    	"texture_path": "photon:antitheus_trail",
+    	"particle_type": "super_visuals:trail_proxy"
+    }
+}

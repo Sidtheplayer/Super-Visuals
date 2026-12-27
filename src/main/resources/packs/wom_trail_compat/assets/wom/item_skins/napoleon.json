@@ -1,0 +1,12 @@
+{
+    "trail": {
+    	"color": [0, 0, 10],
+    	"begin_pos": [0.0, 0.0, 2.0],
+    	"end_pos": [0.0, 0.0, -3.2],
+    	"lifetime": 6,
+		"interpolations": 24,
+    	   "texture_path": "photon:sv_distort_trail",
+      "particle_type" : "super_visuals:trail_proxy"
+    },
+    "appeared_in_afterimage":false
+}

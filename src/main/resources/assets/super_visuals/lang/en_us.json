@@ -6,6 +6,7 @@
   "epicvfx.emitter.config.destroy_root_on_death" : "Destroy FX Root on Death of entity",
   "EF_TRAIL.destroy_root_on_death" : "Destroy root on death",
   "EF_TRAIL.enableEFTrailInterpolations" : "Use EFTrail interpolation number as fixed-rate samplingMode's samplingRate",
-  "super_visuals.emitter.config.efTrailInterpolation" : "UseFull with Ribbon Guard"
+  "super_visuals.emitter.config.efTrailInterpolation" : "UseFull with Ribbon Guard",
+  "pack.wom_trail_compat.title": "Wom trails using photon trails from super visuals"
 
 }

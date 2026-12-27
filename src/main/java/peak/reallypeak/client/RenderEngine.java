@@ -2,14 +2,18 @@ package peak.reallypeak.client;
 
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.EventPriority;
+import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.ClientHooks;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderFrameEvent;
+import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.GameShuttingDownEvent;
 import peak.reallypeak.SuperVisuals;
 import peak.reallypeak.registries.PeakParticleRegistry;
 
+import java.lang.reflect.Method;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
@@ -25,20 +29,31 @@ public class RenderEngine {
     }
 
 
-    public static void renderEvent(RenderFrameEvent renderFrameEvent) {
 
-        RenderTasks.forEach((s, r) -> {
-            r.run();
-        });
+        @SubscribeEvent
+        public static void renderEvent(RenderFrameEvent.Pre renderFrameEvent) {
 
-    }
+            RenderTasks.forEach((s, r) -> {
+                r.run();
+            });
+
+        }
+
+        @SubscribeEvent
+        public static void onShutDown(GameShuttingDownEvent event) {
+            RenderTasks.clear();
+            service.shutdownNow();
+        }
 
 
-    public static void onShutDown(GameShuttingDownEvent event) {
-        service.shutdown();
-    }
 
-    private static ConcurrentHashMap<Integer, Runnable> RenderTasks;
+
+
+    private static final ConcurrentHashMap<Integer, Runnable> RenderTasks = new ConcurrentHashMap<>();
+
+
+    private static final ScheduledExecutorService service = Executors.newScheduledThreadPool(2);
+
 
     public static void addRenderTask(Runnable runnable, long duration, TimeUnit timeUnit) {
 
@@ -52,7 +67,6 @@ public class RenderEngine {
 
     }
 
-    private static final ScheduledExecutorService service = Executors.newScheduledThreadPool(2);
 
 
     private static final AtomicInteger NEXT_ID = new AtomicInteger();

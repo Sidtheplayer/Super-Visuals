@@ -1,0 +1,20 @@
+{
+	"trail_effects": [
+		{
+			"start_time": 0.05,
+			"end_time": 0.45,
+			"joint": "Tool_R",
+			"item_skin_hand": "main_hand",
+			"texture_path": "wom:textures/particle/solar/weapon_trail/basic_obscuridad.png_a_0.5"
+		},
+ {
+      "start_time": 0.1,
+      "end_time": 0.4,
+      "joint": "Tool_R",
+      "item_skin_hand": "main_hand",
+      "lifetime": 8,
+      	"texture_path": "photon:sv_distort_trail",
+      "particle_type": "super_visuals:trail_proxy"
+    }
+	]
+}

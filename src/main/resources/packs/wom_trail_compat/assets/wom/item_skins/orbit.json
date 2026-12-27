@@ -1,0 +1,12 @@
+{
+   "trail": {
+    	"color": [255, 255, 255],
+    	"begin_pos": [0.0, -0.3, -1.6],
+    	"end_pos": [0.0, -0.3, -3.0],
+    	"lifetime": 8,
+		"interpolations": 24,
+    	"texture_path": "wom:textures/particle/moonless/weapon_trail/basic.png_m_1.5",
+    	"particle_type": "super_visuals:trail_proxy"
+    },
+    "appeared_in_afterimage":false
+}

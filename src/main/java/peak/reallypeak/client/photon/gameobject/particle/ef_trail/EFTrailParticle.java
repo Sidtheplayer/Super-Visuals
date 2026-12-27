@@ -1,5 +1,6 @@
 package peak.reallypeak.client.photon.gameobject.particle.ef_trail;
 
+import com.lowdragmc.photon.client.fx.fxpack.FXPacks;
 import com.lowdragmc.photon.client.gameobject.emitter.IParticleEmitter;
 import com.lowdragmc.photon.client.gameobject.particle.TrailSamplingMode;
 import com.lowdragmc.photon.client.gameobject.particle.aratrail.AraTrailParticle;
@@ -137,6 +138,7 @@ public class EFTrailParticle extends AraTrailParticle {
             return;
         }
         super.updateTick(dt);
+
 
     }
 

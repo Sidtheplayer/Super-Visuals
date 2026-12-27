@@ -1,0 +1,26 @@
+{
+	"trail_effects": [
+		{
+			"start_time": 0.20,
+			"end_time": 1.95,
+			"joint": "Tool_R",
+			"item_skin_hand": "main_hand"
+		},
+        {
+   	"start_time": 0.20,
+	"end_time": 1.95,
+      "joint": "Tool_R",
+      "item_skin_hand": "main_hand",
+      "lifetime": 8,
+      "texture_path" : "wom:textures/particle/staff/weapon_trail/basic.png",
+      "particle_type": "super_visuals:trail_proxy"
+    },
+    {
+      "start_time": 0.5,
+      "end_time": 0.9,
+      "joint": "Tool_R",
+      "item_skin_hand": "main_hand",
+      "color": [255, 255, 255]
+    }
+	]
+}
