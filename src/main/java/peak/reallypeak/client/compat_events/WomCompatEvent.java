@@ -5,8 +5,10 @@ import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.womp.api.animation.AnimUtils;
 import org.joml.Vector3f;
 import peak.reallypeak.SuperVisuals;
+import peak.reallypeak.Utils.EFUtils;
 import peak.reallypeak.client.photon.executor.AnimBoundJointEffect;
 import reascer.wom.gameasset.animations.weapons.AnimsNapoleon;
 import yesman.epicfight.api.event.EpicFightEventHooks;
@@ -22,6 +24,8 @@ public class WomCompatEvent implements ICompatModule {
     }
 
     public static void registerEventHookWom(FMLClientSetupEvent event) {
+
+        int overload_delay = EFUtils.AnimationTimeUtils.getWholeTicksFromAnimTime(8.5f);
 
         EpicFightEventHooks.Animation.BEGIN.registerEvent(evt -> {
             var patch = evt.getEntityPatch();
@@ -40,7 +44,9 @@ public class WomCompatEvent implements ICompatModule {
                         evt.getAnimation()
                 );
                 boundJointEffect.setRotation(0 ,20 , -90);
+                boundJointEffect.setAllowMulti(true);
                 boundJointEffect.setForcedDeath(false);
+                boundJointEffect.setDelay(overload_delay);
                 boundJointEffect.start();
 
                 AnimBoundJointEffect x = new AnimBoundJointEffect(
@@ -54,7 +60,9 @@ public class WomCompatEvent implements ICompatModule {
                         evt.getAnimation()
                 );
                 x.setRotation(0 ,-20 , 90);
-                boundJointEffect.setForcedDeath(false);
+                x.setAllowMulti(true);
+                x.setDelay(overload_delay);
+                x.setForcedDeath(false);
                 x.start();
 
                 AnimBoundJointEffect f = new AnimBoundJointEffect(
@@ -67,8 +75,10 @@ public class WomCompatEvent implements ICompatModule {
                         true,
                         evt.getAnimation()
                 );
-                f.setRotation(-90 ,-0 , 0);
+                f.setRotation(90 ,-0 , 0);
                 f.setForcedDeath(false);
+                f.setAllowMulti(true);
+                f.setDelay(overload_delay);
                 f.setScale(new Vector3f(0.5f));
                 f.start();
 

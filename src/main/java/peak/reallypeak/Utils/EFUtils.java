@@ -15,6 +15,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 public class EFUtils {
 
+    private EFUtils(){}
+
     /**
      * thanks to yonchi for this code  😉
      */
@@ -78,17 +80,177 @@ public class EFUtils {
                 );
             }
             return null;
+
         }
     }
 
-    /// made for converting photon fx time gotten from delay-testing fx in minecraft to anim time
-    public static float getAnimTimeFromTickTime(int ticks) {
-        return (float) ticks / 20;
+
+    public static final class AnimationTimeUtils {
+
+        private AnimationTimeUtils() {}
+
+        // Minecraft default tick rate
+        public static final float TICKS_PER_SECOND = 20.0f;
+
+        // Default animation FPS
+        public static final float DEFAULT_FPS = 60.0f;
+
+
+        // =========================================
+        // FRAMES -> TIME
+        // =========================================
+
+        // Frame to seconds
+        public static float getAnimTimeFromFrame(int frame) {
+            return getAnimTimeFromFrame(frame, DEFAULT_FPS);
+        }
+
+        public static float getAnimTimeFromFrame(int frame, float fps) {
+            return frame / fps;
+        }
+
+
+        // Frame to Minecraft ticks (fractional)
+        public static float getTickTimeFromFrame(int frame) {
+            return getTickTimeFromFrame(frame, DEFAULT_FPS);
+        }
+
+        public static float getTickTimeFromFrame(int frame, float fps) {
+            return frame * TICKS_PER_SECOND / fps;
+        }
+
+
+        // Frame to integer ticks
+        public static int getWholeTicksFromFrame(int frame, float fps) {
+            return (int) Math.floor(getTickTimeFromFrame(frame, fps));
+        }
+
+        public static int getRoundedTicksFromFrame(int frame, float fps) {
+            return Math.round(getTickTimeFromFrame(frame, fps));
+        }
+
+        public static int getCeilTicksFromFrame(int frame, float fps) {
+            return (int) Math.ceil(getTickTimeFromFrame(frame, fps));
+        }
+
+
+        // =========================================
+        // TIME -> FRAMES / TICKS
+        // =========================================
+
+        // Seconds to frame
+        public static float getFrameFromAnimTime(float animTime) {
+            return getFrameFromAnimTime(animTime, DEFAULT_FPS);
+        }
+
+        public static float getFrameFromAnimTime(float animTime, float fps) {
+            return animTime * fps;
+        }
+
+
+        // Seconds to integer frame
+        public static int getWholeFrameFromAnimTime(float animTime, float fps) {
+            return (int) Math.floor(getFrameFromAnimTime(animTime, fps));
+        }
+
+        public static int getRoundedFrameFromAnimTime(float animTime, float fps) {
+            return Math.round(getFrameFromAnimTime(animTime, fps));
+        }
+
+
+        // Seconds to Minecraft ticks
+        public static float getTickTimeFromAnimTime(float animTime) {
+            return animTime * TICKS_PER_SECOND;
+        }
+
+        // Seconds to integer ticks
+        public static int getWholeTicksFromAnimTime(float animTime) {
+            return (int) Math.floor(getTickTimeFromAnimTime(animTime));
+        }
+
+
+        // =========================================
+        // TICKS -> TIME / FRAMES
+        // =========================================
+
+        // Ticks to seconds
+        public static float getAnimTimeFromTickTime(int ticks) {
+            return (float) ticks / TICKS_PER_SECOND;
+        }
+
+
+        // Ticks to frame
+        public static float getFrameFromTickTime(int ticks, float fps) {
+            return ticks * fps / TICKS_PER_SECOND;
+        }
+
+        public static float getFrameFromTickTime(int ticks) {
+            return getFrameFromTickTime(ticks, DEFAULT_FPS);
+        }
+
+
+        // =========================================
+        // PARTIAL TICK
+        // =========================================
+
+        // Fractional position inside the current Minecraft tick
+        public static float getPartialTickFromFrame(int frame, float fps) {
+            float tickPosition = getTickTimeFromFrame(frame, fps);
+
+            return tickPosition - (float) Math.floor(tickPosition);
+        }
+
+        public static float getPartialTickFromAnimTime(float animTime) {
+            float tickPosition = getTickTimeFromAnimTime(animTime);
+
+            return tickPosition - (float) Math.floor(tickPosition);
+        }
+
+
+        // =========================================
+        // FRAME / TICK RATES
+        // =========================================
+
+        // How many animation frames fit in one Minecraft tick
+        public static float getFramesPerTick(float fps) {
+            return fps / TICKS_PER_SECOND;
+        }
+
+        // Duration of one animation frame in seconds
+        public static float getSecondsPerFrame(float fps) {
+            return 1.0f / fps;
+        }
+
+        // Duration of one Minecraft tick in seconds
+        public static float getSecondsPerTick() {
+            return 1.0f / TICKS_PER_SECOND;
+        }
+
+
+        // =========================================
+        // DURATION CONVERSIONS
+        // =========================================
+
+        // Number of frames in a duration
+        public static float getFramesFromDuration(float seconds, float fps) {
+            return seconds * fps;
+        }
+
+        // Number of ticks in a duration
+        public static float getTicksFromDuration(float seconds) {
+            return seconds * TICKS_PER_SECOND;
+        }
+
+        // Duration represented by a frame count
+        public static float getDurationFromFrameCount(int frameCount, float fps) {
+            return frameCount / fps;
+        }
+
+        // Duration represented by a tick count
+        public static float getDurationFromTickCount(int tickCount) {
+            return tickCount / TICKS_PER_SECOND;
+        }
     }
 
-    /// assumes animation to be at 60 frames per second
-    public static float getAnimTimeFromFrame(int frame) {
-        return (float) frame / 60;
-    }
 
 }

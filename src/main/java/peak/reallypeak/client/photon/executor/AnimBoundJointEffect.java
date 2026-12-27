@@ -29,6 +29,10 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
         this.bound_Animation = boundAnimation;
     }
 
+    @Override
+    public void start() {
+        super.start();
+    }
 
     @Override
     public void updateFXObjectTick(IFXObject fxObject) {
