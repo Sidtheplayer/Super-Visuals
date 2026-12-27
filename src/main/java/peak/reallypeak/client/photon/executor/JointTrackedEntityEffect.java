@@ -62,6 +62,10 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
 
     private long lastUpdateTick = -1L;
 
+    public LivingEntityPatch<?> getCachedPatch() {
+        return cachedPatch;
+    }
+
     /**
      * @param fx             photon fx — FXHelper.getFX(ResourceLocation.parse("photon:trail"))
      * @param level          the world level

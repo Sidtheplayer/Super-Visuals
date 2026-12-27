@@ -20,7 +20,10 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.event.AddPackFindersEvent;
 import org.slf4j.Logger;
 import peak.reallypeak.client.RenderEngine;
+import peak.reallypeak.client.compat_events.WomCompatEvent;
 import peak.reallypeak.registries.PeakParticleRegistry;
+import reascer.wom.main.WeaponsOfMinecraft;
+import yesman.epicfight.compat.ICompatModule;
 
 import java.nio.file.Path;
 import java.util.Optional;
@@ -47,6 +50,10 @@ public class SuperVisuals {
         PeakParticleRegistry.PARTICLES.register(modEventBus);
 
         modEventBus.addListener(this::addPackFindersEvent);
+
+        if(ModList.get().isLoaded(WeaponsOfMinecraft.MODID)){
+            ICompatModule.loadCompatModule(modEventBus, WomCompatEvent.class);
+        }
 
         // Register ourselves for server and other game events we are interested in.
         // Note that this is necessary if and only if we want *this* class (SuperVisuals) to respond directly to events.

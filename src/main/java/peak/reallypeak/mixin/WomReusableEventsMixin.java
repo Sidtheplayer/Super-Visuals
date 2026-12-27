@@ -16,6 +16,7 @@ import peak.reallypeak.client.photon.executor.PointEffectExecutor;
 import reascer.wom.gameasset.ReuseableEvents;
 
 import reascer.wom.gameasset.animations.weapons.AnimsEnderblaster;
+import reascer.wom.gameasset.animations.weapons.AnimsNapoleon;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.utils.math.Vec2f;
 import yesman.epicfight.api.utils.math.Vec3f;
