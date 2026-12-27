@@ -101,7 +101,8 @@ public class EFTrailEmitter extends Emitter {
 
     //////////////////////////////////////
     //*****     particle logic     *****//
-    //////////////////////////////////////
+
+    /// ///////////////////////////////////
 
     @Override
     public int getLifetime() {
@@ -121,7 +122,7 @@ public class EFTrailEmitter extends Emitter {
 
     @Override
     public boolean isLooping() {
-        if(effectExecutor instanceof EFPatchExecutor) return false;
+        if (effectExecutor instanceof EFPatchExecutor) return false;
         return config.isLooping();
     }
 
@@ -132,7 +133,7 @@ public class EFTrailEmitter extends Emitter {
 
     @Override
     protected void update(float dt) {
-        if(effectExecutor instanceof EFTrailExecutor efTrailExecutor){
+        if (effectExecutor instanceof EFTrailExecutor efTrailExecutor) {
             if (trailParticle.isAlive()) {
                 trailParticle.updateTick();
             } else {
@@ -144,10 +145,9 @@ public class EFTrailEmitter extends Emitter {
             var tInfo = efTrailExecutor.trailInfo;
 
             // guarded: endTime == startTime would divide by zero and give NaN
-            this.t = Math.clamp( (animPlayer.getElapsedTime() - tInfo.startTime())
-                    / Math.max(tInfo.endTime() - tInfo.startTime(), 1e-4f)  ,0, 1);
-        }
-        else {
+            this.t = Math.clamp((animPlayer.getElapsedTime() - tInfo.startTime())
+                    / Math.max(tInfo.endTime() - tInfo.startTime(), 1e-4f), 0, 1);
+        } else {
             if (trailParticle.isAlive()) {
                 trailParticle.updateTick();
             } else {
@@ -176,7 +176,7 @@ public class EFTrailEmitter extends Emitter {
 
     //////////////////////////////////////
     //********      Emitter    *********//
-    //////////////////////////////////////
+    /// ///////////////////////////////////
 
     @Override
     @Nullable
@@ -193,7 +193,7 @@ public class EFTrailEmitter extends Emitter {
             }
         }
         super.remove(force);
-        if(config.isDestroyRootOnDeath() && effectExecutor instanceof EFPatchExecutor efPatchExecutor){
+        if (config.isDestroyRootOnDeath() && effectExecutor instanceof EFPatchExecutor efPatchExecutor) {
             efPatchExecutor.destroy();
         }
     }

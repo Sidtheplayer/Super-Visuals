@@ -5,17 +5,21 @@ import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXEffectExecutor;
 import com.lowdragmc.photon.client.gameobject.FXObject;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Math;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
+import peak.reallypeak.SuperVisuals;
 import yesman.epicfight.api.animation.Animator;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.client.animation.property.TrailInfo;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
+import yesman.epicfight.main.EpicFightSharedConstants;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import java.util.*;
@@ -29,8 +33,10 @@ public class EFPatchExecutor extends FXEffectExecutor {
 
     private boolean destroyed = false;
 
+    private boolean shouldDebug = false;
+
     @FunctionalInterface
-    public interface JointPoseGetter{
+    public interface JointPoseGetter {
         OpenMatrix4f handle(LivingEntityPatch<?> entityPatch, float partialTicks);
     }
 
@@ -52,17 +58,24 @@ public class EFPatchExecutor extends FXEffectExecutor {
 
             boolean isAlive = false;
             for (IFXObject sceneObject : runtime.getObjects().values()) {
-                if(sceneObject == runtime.root) continue;
-                if(sceneObject instanceof FXObject fxO){
+                if (sceneObject == runtime.root) continue;
+                if (sceneObject instanceof FXObject fxO) {
                     isAlive = isAlive || fxO.isAlive();
+                    if (fxO.isAlive() && shouldDebug && EpicFightSharedConstants.IS_DEV_ENV) {
+                        if (Minecraft.getInstance().player != null) {
+                            Minecraft.getInstance().player.displayClientMessage(Component.literal("alive and holder : " + fxO.getName() + " ..." + fxO.getClass().getSimpleName()), false);
+                            SuperVisuals.LOGGER.debug("alive holder: {} ({})", fxO.getName(), fxO.getClass().getSimpleName());
+                        }
+                    }
                 }
+                if (!isAlive) destroy();
+
             }
-            if(!isAlive) destroy();
         }
     }
 
-    public void destroy(){
-        if(destroyed) return;
+    public void destroy() {
+        if (destroyed) return;
         destroyed = true;
         //System.out.println("Destroyed.");
         runtime.destroy(forcedDeath);
@@ -87,7 +100,7 @@ public class EFPatchExecutor extends FXEffectExecutor {
 
 
     //Legacy left-behind
-    public static JointPoseGetter GetJointHandler(Joint joint){
+    public static JointPoseGetter GetJointHandler(Joint joint) {
         return (entitypatch, partialTicks) -> {
             //var position = entitypatch.getOriginal().getPosition(partialTicks);
             Animator animator = entitypatch.getAnimator();
@@ -103,11 +116,11 @@ public class EFPatchExecutor extends FXEffectExecutor {
         }
     }
 
-    private void printAngle(String title, Vector3f v){
+    private void printAngle(String title, Vector3f v) {
         v.x = (float) Math.toDegrees(v.x);
         v.y = (float) Math.toDegrees(v.y);
         v.z = (float) Math.toDegrees(v.z);
-        System.out.println(title + "(%.1f, %.1f, %.1f)".formatted(v.x ,v.y, v.z));
+        System.out.println(title + "(%.1f, %.1f, %.1f)".formatted(v.x, v.y, v.z));
     }
 
     public OpenMatrix4f getFinalTransform(float partialTicks) {
@@ -119,12 +132,23 @@ public class EFPatchExecutor extends FXEffectExecutor {
     }
 
     protected void updateRoot(float partialTicks) {
+
         var finalTf = getFinalTransform(partialTicks);
         var euler = finalTf.toQuaternion().getEulerAnglesZXY(new Vector3f());
+        var pos = OpenMatrix4f.transform(finalTf, Vec3.ZERO).toVector3f();
+        var scale = finalTf.toScaleVector().toMojangVector();
 
-        runtime.root.updatePos(OpenMatrix4f.transform(finalTf, Vec3.ZERO).toVector3f());
+        if (!pos.isFinite() || !euler.isFinite() || !scale.isFinite()) return; //NaN guard
+
+        runtime.root.updatePos(pos);
         runtime.root.updateRotation(new Quaternionf().rotateX(-euler.x).rotateZ(-euler.z).rotateLocalY(-euler.y).mul(this.rotation));
-        runtime.root.updateScale(finalTf.toScaleVector().toMojangVector());
+        runtime.root.updateScale(scale);
+        if (EpicFightSharedConstants.IS_DEV_ENV && shouldDebug) {
+            SuperVisuals.LOGGER.debug(String.valueOf(euler.x).concat(" : Euler.x [EFPatchExecutor]"));
+            if (Minecraft.getInstance().player != null) {
+                Minecraft.getInstance().player.displayClientMessage(Component.literal(String.valueOf(euler.x).concat(" : Euler.x [EFPatchExecutor]")), true);
+            }
+        }
     }
 
     /**
@@ -159,6 +183,8 @@ public class EFPatchExecutor extends FXEffectExecutor {
         this.runtime = fx.createRuntime();
 
         updateRoot(1);
+
+        if (runtime == null || runtime.isDestroyed()) return;
 
         this.runtime.emit(this, delay);
         effects.add(this);

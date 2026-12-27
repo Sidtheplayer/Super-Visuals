@@ -5,9 +5,11 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AraTrailParticleAccessor",
+    "RibbonSidesMixin",
     "WomReusableEventsMixin"
   ],
   "client": [
+    "AraTrailParticleRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

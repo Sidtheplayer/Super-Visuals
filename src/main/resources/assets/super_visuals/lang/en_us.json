@@ -1,5 +1,11 @@
 {
-  "itemGroup.super_visuals": "Example Mod Tab",
-  "block.super_visuals.example_block": "Example Block",
-  "item.super_visuals.example_item": "Example Item"
+  "EF_TRAIL.enableRibbonGuard" : "Enable Ribbon Guard",
+  "super_visuals.emitter.config.ribbon_guard" : "Enable RibbonGuard - enable if some of weaponTrail's segments going invisible",
+  "EF_TRAIL.use_EF_lifetime" : "Use EF Lifetime",
+  "epicvfx.emitter.config.use_EF_lifetime" : "Use Lifetime from epicfight trail-info.",
+  "epicvfx.emitter.config.destroy_root_on_death" : "Destroy FX Root on Death of entity",
+  "EF_TRAIL.destroy_root_on_death" : "Destroy root on death",
+  "EF_TRAIL.enableEFTrailInterpolations" : "Use EFTrail interpolation number as fixed-rate samplingMode's samplingRate",
+  "super_visuals.emitter.config.efTrailInterpolation" : "UseFull with Ribbon Guard"
+
 }

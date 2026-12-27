@@ -15,6 +15,7 @@ import peak.reallypeak.Utils.EFUtils;
 import peak.reallypeak.client.photon.executor.PointEffectExecutor;
 import reascer.wom.gameasset.ReuseableEvents;
 
+import reascer.wom.gameasset.animations.weapons.AnimsEnderblaster;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.utils.math.Vec2f;
 import yesman.epicfight.api.utils.math.Vec3f;
@@ -25,7 +26,7 @@ public class WomReusableEventsMixin {
 
     @Inject(method = "enderblaster_shoot", at = @At("TAIL"))
     private static void sid$InjectIntoEnderShoot(LivingEntityPatch<?> entitypatch, Joint joint, int amount, float radius, Vec2f angle, CallbackInfo ci){
-        FX fx = FXHelper.getFX(Photon.id("ender_shoot"));
+        FX fx = FXHelper.getFX(SuperVisuals.id("ender_shoot"));
         if(fx == null)return;
         LivingEntity entity = entitypatch.getOriginal();
         Quaternionf quat = EFUtils.JointTrack.getJointRotationInTime(entity,joint,0.05f);
@@ -37,6 +38,9 @@ public class WomReusableEventsMixin {
         executor.setScale(1,1,1);
         executor.setForcedDeath(false);
         executor.start();
+
     }
+
+
 
 }

@@ -5,10 +5,12 @@ import com.lowdragmc.photon.client.gameobject.particle.TrailSamplingMode;
 import com.lowdragmc.photon.client.gameobject.particle.aratrail.AraTrailParticle;
 import org.joml.Vector4f;
 
+import peak.reallypeak.SuperVisuals;
 import peak.reallypeak.client.photon.fx.EFTrailExecutor;
 import peak.reallypeak.client.photon.gameobject.emitter.ef_trail.EFTrailConfig;
 import peak.reallypeak.mixin.AraTrailParticleAccessor;
 import yesman.epicfight.api.client.animation.property.TrailInfo;
+import yesman.epicfight.main.EpicFightSharedConstants;
 
 public class EFTrailParticle extends AraTrailParticle {
     public EFTrailExecutor efTrailExecutor;
@@ -19,8 +21,14 @@ public class EFTrailParticle extends AraTrailParticle {
     // Mixin accessor
     private final AraTrailParticleAccessor THIS = (AraTrailParticleAccessor) this;
 
+
+    private EFTrailConfig trailConfig;
+
     public EFTrailParticle(IParticleEmitter emitter, EFTrailConfig config) {
         super(emitter, config);
+
+        this.trailConfig = config;
+
         if (emitter.getEffectExecutor() instanceof EFTrailExecutor patchExecutor) {
             this.efTrailExecutor = patchExecutor;
             if (config.useEFLifetime()) {
@@ -70,12 +78,33 @@ public class EFTrailParticle extends AraTrailParticle {
     public void updateTick(float dt) {
         if (dt <= 0) return;
         try {
+
+            applyTrailInfoSampleRate();
             if (samplingMode() == TrailSamplingMode.Tick) legacyTick(dt);
-            else frameTick(dt);
+            else {
+                frameTick(dt);
+                checkHeadPoint();
+            }
         } finally {
-            removalStep();   //remove trails, always runs so an exception above cannot leave a trail alive
+            removalStep();
         }
     }
+
+
+    private void endTrail() {
+        shouldRemove = true;
+        lifeTick = age + efTrailExecutor.trailInfo.trailLifetime();
+        efTrailExecutor.freezeLength();
+        setRemoved(true);
+    }
+
+
+    private void applyTrailInfoSampleRate() {
+        if (efTrailExecutor != null && trailConfig.isUse_trail_interpolation()) {
+            config.sampleRate = Math.clamp(efTrailExecutor.trailInfo.interpolateCount() * 2f, 8f, 240f);
+        }
+    }
+
 
     //Previous logic from dfdyz edited
     private void legacyTick(float dt) {
@@ -89,11 +118,13 @@ public class EFTrailParticle extends AraTrailParticle {
             if (started(1.0f)) {
                 THIS.I_emissionStep(timeStep);
                 THIS.I_snapLastPointToTransform();
+                checkHeadPoint();
             }
         } else if (runtime.physics.isEnable()) {
             THIS.I_physicsStep(timeStep);
         }
         THIS.I_updatePointsLifecycle(timeStep);
+        if (efTrailExecutor != null && efTrailExecutor.wasInterrupted()) endTrail();
     }
 
 
@@ -102,17 +133,19 @@ public class EFTrailParticle extends AraTrailParticle {
             if (getOnUpdate() != null) getOnUpdate().run();
             updateDynamicData(1.0f);
             THIS.I_updatePointsLifecycle(dt / 20f);
+            if (efTrailExecutor != null && efTrailExecutor.wasInterrupted()) endTrail();
             return;
         }
         super.updateTick(dt);
+
     }
 
     private void removalStep() {
         if (efTrailExecutor != null) {
             if (shouldRemove) {
-                if (age >= lifeTick) {
-                    if (!isRemoved()) setRemoved(true);
-                    clear();
+                if (age >= lifeTick && !isRemoved()) {
+                    setRemoved(true);
+                    //clear();
                 }
             } else if (!efTrailExecutor.canContinue()) {
                 shouldRemove = true;
@@ -123,10 +156,44 @@ public class EFTrailParticle extends AraTrailParticle {
         }
     }
 
+
+
+    private void checkHeadPoint() {
+        boolean debug = false;
+        if (!debug) return;
+        if (!EpicFightSharedConstants.IS_DEV_ENV) return;
+        var pts = getFxPoints();
+        int n = pts.size();
+        if (n == 0) return;
+        var p = pts.get(n - 1);
+        boolean bad = !p.position.isFinite() || !p.normal.isFinite() || !p.tangent.isFinite()
+                || p.normal.lengthSquared() < 1e-8f || p.tangent.lengthSquared() < 1e-8f;
+        if (bad) {
+            SuperVisuals.LOGGER.warn("EFTrail bad head point dropped: n={} t={}", p.normal, p.tangent);
+            pts.removeAt(n - 1);
+            return;
+        }
+        if (n > 1) {
+            var q = pts.get(n - 2);
+            if (p.normal.dot(q.normal) < 0f || p.tangent.dot(q.tangent) < 0f) {
+                SuperVisuals.LOGGER.warn("EFTrail orientation flip between points, mirror={}",
+                        efTrailExecutor != null && efTrailExecutor.entityPatch.isMirrorMode());
+            }
+        }
+    }
+
     @Override
     public void sampleFrame(float partialTicks) {
         if (efTrailExecutor != null && !started(partialTicks)) return;
         super.sampleFrame(partialTicks);
+    }
+
+    @Override
+    public TrailSamplingMode samplingMode() {
+        if (efTrailExecutor != null && getEFTrailConfig().isUse_trail_interpolation()) {
+            return TrailSamplingMode.FixedRate;
+        }
+        return super.samplingMode();
     }
 
     /**
@@ -138,11 +205,20 @@ public class EFTrailParticle extends AraTrailParticle {
 
         float fading;
         if (TrailInfo.isValidTime(efTrailExecutor.trailInfo.fadeTime())) {
-            fading = (float)(this.lifeTick - this.age) / (float)efTrailExecutor.trailInfo.trailLifetime();
+            fading = (float) (this.lifeTick - this.age) / (float) efTrailExecutor.trailInfo.trailLifetime();
         } else {
-            fading = Math.clamp(((float)(this.lifeTick - this.age) + (1.0f - partialTicks))
-                    / (float)efTrailExecutor.trailInfo.trailLifetime(), 0.0f, 1.0f);
+            fading = Math.clamp(((float) (this.lifeTick - this.age) + (1.0f - partialTicks))
+                    / (float) efTrailExecutor.trailInfo.trailLifetime(), 0.0f, 1.0f);
         }
         return fading;
     }
+
+    public EFTrailConfig getEFTrailConfig() {
+        return trailConfig;
+    }
+
+    public void setEFTrailConfig(EFTrailConfig config) {
+        this.trailConfig = config;
+    }
+
 }

@@ -1,6 +1,7 @@
 package peak.reallypeak.client;
 
 import com.lowdragmc.lowdraglib2.math.HDRColor;
+import com.lowdragmc.photon.Photon;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.TextureMaterial;
@@ -144,9 +145,6 @@ public class EmitterProxy {
         emitter.config.renderer.getMaterials().getFirst().setMaterial(
                 material
         ).setCull(false).setDepthTest(true).setDepthMask(false);
-
-        emitter.config.minDistance  = 0.0000005f;
-        emitter.config.timeInterval = 0.0000005f;
     }
 
     public static @NotNull TextureMaterial makeTextureMaterialFromTrailInfo(TrailInfo result, ItemStack stack) {
@@ -175,15 +173,15 @@ public class EmitterProxy {
 
         material.setHdr(new HDRColor(
                 result.rCol(),
-                result.bCol(),
                 result.gCol(),
+                result.bCol(),
                 1.0f,
                 intensity
         ));
 
 
         material.setHdrMode(hdrMode);
-        material.setDiscardThreshold(0.001f);
+        material.setDiscardThreshold(0.0001f);
 
         return material;
     }

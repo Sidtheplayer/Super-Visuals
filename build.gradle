@@ -115,7 +115,7 @@ dependencies {
     implementation("com.lowdragmc.photon:photon-neoforge-${minecraft_version}:${photon2_version}") { transitive = false }
     implementation("maven.modrinth:epic-fight:${epicfight_version}")
     compileOnly("curse.maven:epic-fight-weapons-of-miracles-expansion-wom-plus-1587633:8882467")
-    compileOnly("curse.maven:weapons-of-miracles-epicfight-918614:8829395")
+    implementation("curse.maven:weapons-of-miracles-epicfight-918614:8829395")
     implementation("com.lowdragmc.ldlib2:ldlib2-neoforge-${minecraft_version}:${ldlib2_version}:all")
 }
 
