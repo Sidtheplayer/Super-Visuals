@@ -5,6 +5,13 @@
 			"end_time": 1.0,
 			"joint": "Tool_R",
 			"item_skin_hand": "main_hand"
+		},
+        {
+			"start_time": 0.15,
+			"end_time": 1.05,
+			"joint": "Tool_R",
+			"item_skin_hand": "main_hand",
+            "texture_path" : "photon:nepoleon_trail"
 		}
 	]
 }

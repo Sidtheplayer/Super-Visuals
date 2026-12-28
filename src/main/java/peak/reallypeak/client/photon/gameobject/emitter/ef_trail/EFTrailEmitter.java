@@ -7,9 +7,16 @@ import com.lowdragmc.lowdraglib2.gui.texture.Icons;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegisterClient;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
 import com.lowdragmc.photon.Photon;
+import com.lowdragmc.photon.client.fx.PreloadContext;
+import com.lowdragmc.photon.client.fx.timeline.AnimatedPropertyType;
+import com.lowdragmc.photon.client.fx.timeline.property.ConfigValueType;
+import com.lowdragmc.photon.client.gameobject.FXObject;
 import com.lowdragmc.photon.client.gameobject.FXObjectType;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import com.lowdragmc.photon.client.gameobject.RuntimeBinding;
 import com.lowdragmc.photon.client.gameobject.emitter.Emitter;
+import com.lowdragmc.photon.client.gameobject.emitter.aratrail.AraTrailRuntime;
+import com.lowdragmc.photon.client.gameobject.emitter.data.CustomDataBindings;
 import com.lowdragmc.photon.client.gameobject.emitter.data.RendererSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.renderpipeline.RenderPassPipeline;
 import net.minecraft.core.HolderLookup;
@@ -24,6 +31,7 @@ import peak.reallypeak.client.photon.fx.EFTrailExecutor;
 import javax.annotation.Nullable;
 import javax.annotation.ParametersAreNonnullByDefault;
 import java.util.Collections;
+import java.util.List;
 
 
 @ParametersAreNonnullByDefault
@@ -56,7 +64,87 @@ public class EFTrailEmitter extends Emitter {
             return VERSION;
         }
 
+        @Override
+        public List<RuntimeBinding> runtimeBindings() {
+            return RUNTIME_BINDINGS;
+        }
+
+        @Override
+        public List<AnimatedPropertyType> animatableProperties(FXObject target) {
+            if (!(target instanceof EFTrailEmitter emitter)) {
+                return animatableProperties();
+            }
+            return CustomDataBindings.appendAnimatable(animatableProperties(),
+                    emitter.config.additionalGPUDataSetting.customDataStreams(),
+                    o -> ((EFTrailEmitter) o).runtime().customData);
+        }
+
+        @Override
+        public RuntimeBinding resolveRuntimeBinding(FXObject target, String path) {
+            var b = super.resolveRuntimeBinding(target, path);
+            return b != null ? b : CustomDataBindings.resolve(path, o -> ((EFTrailEmitter) o).runtime().customData);
+        }
     };
+
+    private AraTrailRuntime runtime;
+
+    public AraTrailRuntime runtime() {
+        if (runtime == null) {
+            runtime = new AraTrailRuntime(config);
+        }
+        return runtime;
+    }
+
+
+
+
+    public static final List<RuntimeBinding> RUNTIME_BINDINGS = List.of(
+            new RuntimeBinding("duration", "ParticleConfig.duration", ConfigValueType.INT,
+                    o -> ((EFTrailEmitter) o).runtime().duration),
+            new RuntimeBinding("looping", "ParticleConfig.looping", ConfigValueType.BOOL,
+                    o -> ((EFTrailEmitter) o).runtime().looping),
+            new RuntimeBinding("thickness", "AraTrails.thickness", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().thickness),
+            new RuntimeBinding("maxLength", "AraTrails.maxLength", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().maxLength),
+            new RuntimeBinding("lengthFade", "AraTrails.lengthFade", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().lengthFade),
+            new RuntimeBinding("thicknessOverLength", "AraTrails.thicknessOverLength", ConfigValueType.NUMBER_FUNCTION,
+                    o -> ((EFTrailEmitter) o).runtime().thicknessOverLength),
+            new RuntimeBinding("colorOverLength", "AraTrails.colorOverLength", ConfigValueType.COLOR,
+                    o -> ((EFTrailEmitter) o).runtime().colorOverLength),
+            new RuntimeBinding("thicknessOverTime", "AraTrails.thicknessOverTime", ConfigValueType.NUMBER_FUNCTION,
+                    o -> ((EFTrailEmitter) o).runtime().thicknessOverTime),
+            new RuntimeBinding("thicknessOverSegmentTime", "AraTrails.thicknessOverSegmentTime", ConfigValueType.NUMBER_FUNCTION,
+                    o -> ((EFTrailEmitter) o).runtime().thicknessOverSegmentTime),
+            new RuntimeBinding("colorOverTime", "AraTrails.colorOverTime", ConfigValueType.COLOR,
+                    o -> ((EFTrailEmitter) o).runtime().colorOverTime),
+            new RuntimeBinding("colorOverSegmentTime", "AraTrails.colorOverSegmentTime", ConfigValueType.COLOR,
+                    o -> ((EFTrailEmitter) o).runtime().colorOverSegmentTime),
+            new RuntimeBinding("initialThickness", "AraTrails.initialThickness", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().initialThickness),
+            new RuntimeBinding("time", "AraTrails.time", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().time),
+            new RuntimeBinding("minDistance", "AraTrails.minDistance", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().minDistance),
+            new RuntimeBinding("timeInterval", "AraTrails.minSpawnTime", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().timeInterval),
+            new RuntimeBinding("physicsSetting.enable", "enable", ConfigValueType.BOOL,
+                    o -> ((EFTrailEmitter) o).runtime().physics.enable),
+            new RuntimeBinding("physicsSetting.warmup", "AraTrails.warmup", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().physics.warmup),
+            new RuntimeBinding("physicsSetting.inertia", "AraTrails.inertia", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().physics.inertia),
+            new RuntimeBinding("physicsSetting.velocitySmoothing", "AraTrails.velocitySmoothing", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().physics.velocitySmoothing),
+            new RuntimeBinding("physicsSetting.damping", "AraTrails.damping", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().physics.damping),
+            new RuntimeBinding("renderer.writeCustomMask", "photon.emitter.config.renderer.writeCustomMask", ConfigValueType.BOOL,
+                    o -> ((EFTrailEmitter) o).runtime().renderer.writeCustomMask),
+            new RuntimeBinding("renderer.maskAlphaCutoff", "photon.emitter.config.renderer.maskAlphaCutoff", ConfigValueType.FLOAT,
+                    o -> ((EFTrailEmitter) o).runtime().renderer.maskAlphaCutoff));
+
+
 
     // runtime
     protected EFTrailParticle trailParticle;
@@ -78,6 +166,11 @@ public class EFTrailEmitter extends Emitter {
     public FXObjectType getFXObjectType() {
         return TYPE;
 
+    }
+
+    @Override
+    public void preload(PreloadContext context) {
+        config.particleRenderType.preload(context, false, context.isAnimated(this, "renderer.writeCustomMask"));
     }
 
 
@@ -160,6 +253,9 @@ public class EFTrailEmitter extends Emitter {
     @Override
     public void reset() {
         super.reset();
+        if (runtime != null) {
+            runtime.clear(); // drop timeline overrides; fall back to authored config
+        }
         trailParticle = new EFTrailParticle(this, config);
     }
 
@@ -185,17 +281,21 @@ public class EFTrailEmitter extends Emitter {
     }
 
     @Override
-    public void remove(boolean force) {
+    public void remove(boolean force) { //TODO-Changed things here check in game if anything goes awry
         if (trailParticle != null) {
             trailParticle.setRemoved(true);
+            super.remove(force);
             if (force) {
                 trailParticle.clear();
+                if (runtime != null) {
+                    runtime.clearRenderOverride(); // free the per-instance override pass's GL on force removal
+                }
+            }
+            if (config.isDestroyRootOnDeath() && effectExecutor instanceof EFPatchExecutor efPatchExecutor) {
+                efPatchExecutor.destroy();
             }
         }
-        super.remove(force);
-        if (config.isDestroyRootOnDeath() && effectExecutor instanceof EFPatchExecutor efPatchExecutor) {
-            efPatchExecutor.destroy();
-        }
+
     }
 
 

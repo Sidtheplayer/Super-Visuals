@@ -1,7 +1,9 @@
 package peak.reallypeak.client.photon.executor;
 
+import com.lowdragmc.lowdraglib2.utils.consumer.Consumer4;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
+import com.lowdragmc.photon.client.fx.FXRuntime;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
@@ -21,12 +23,14 @@ import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.world.capabilities.EpicFightCapabilities;
+import yesman.epicfight.world.capabilities.entitypatch.EntityPatch;
 import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 
 @OnlyIn(Dist.CLIENT)
@@ -38,6 +42,12 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
     private final Vec3f translation;
     private final boolean updateRotation;
 
+
+
+    private final List<Consumer4<IFXObject, EntityPatch<?>,Map<Entity, List<JointTrackedEntityEffect>>,FXRuntime>> tickTasks = new ArrayList<>();
+    private final List<Consumer<IFXObject>> frameTasks = new ArrayList<>();
+    private final List<Runnable> oneShotCallbacks = new ArrayList<>();
+
     // Using caches to optimise — allocating new matrices/patches every frame = my pc tweaking
 
     // Position lerp
@@ -45,6 +55,7 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
     private final Vector3f currentPos = new Vector3f();
     private final Vector3f smoothPos  = new Vector3f();
     private boolean posBootstrapped   = false;
+
 
     // Rotation slerp
     private final Quaternionf prevRot    = new Quaternionf();
@@ -99,6 +110,7 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
         root.updateScale(scale);
         this.runtime.emit(this, delay);
         effects.add(this);
+
     }
 
     @Override
@@ -112,6 +124,14 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
         } else if (runtimeEnded()) {
             retire(CACHE, entity);
         }
+
+        for (Consumer4<IFXObject, EntityPatch<?>, Map<Entity, List<JointTrackedEntityEffect>>, FXRuntime> task : tickTasks) {
+            task.accept(fxObject, cachedPatch, CACHE, this.runtime);
+        }
+    }
+
+    public void addTickCallback(Consumer4<IFXObject, EntityPatch<?>, Map<Entity, List<JointTrackedEntityEffect>>, FXRuntime> callback) {
+        this.tickTasks.add(callback);
     }
 
 
@@ -149,18 +169,18 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
         // Slerp rotation across the tick window using partialTicks
         if (updateRotation && !rotationFailed) {
              prevRot.slerp(currentRot, partialTicks, smoothRot);
-
-            //this is the final piece, finally i can have vfx work smoothing :sob:
-            runtime.root.updateRotation(new Quaternionf(smoothRot).mul(rotation)); // multiply joint-rotation with offset to local space
-        } else {
-            //call super to ensure autorotate works
-            ModifiedSuper(fxObject, partialTicks);
         }
+
+        ModifiedSuper(fxObject, partialTicks); //Modified super from Parent class
     }
 
     private void ModifiedSuper(IFXObject fxObject, float partialTicks){
         if (runtime != null && fxObject == runtime.root) {
             if (!entity.isAlive()) return;
+
+            if(autoRotate == AutoRotate.NONE && updateRotation && !rotationFailed){
+                runtime.root.updateRotation(new Quaternionf(smoothRot).mul(rotation)); // multiply joint-rotation with offset to local space
+            }
 
             if (autoRotate != AutoRotate.NONE) {
                 //larping to avoid stepping :)
@@ -175,7 +195,9 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
                                 (float) Math.atan2(-forward.z, forward.x),
                                 (float) forward.y
                         );
-                        runtime.root.updateRotation(newRotation);
+                        if (updateRotation && !rotationFailed) {
+                            runtime.root.updateRotation(new Quaternionf(smoothRot).mul(newRotation));
+                        } else runtime.root.updateRotation(new Quaternionf(rotation).mul(newRotation));
                     }
                     case LOOK -> {
                         var lookAngles = entity.getLookAngle();
@@ -184,7 +206,9 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
                                 (float) Math.atan2(-lookAngles.z, lookAngles.x),
                                 (float) lookAngles.y
                         );
-                        runtime.root.updateRotation(newRotation);
+                        if (updateRotation && !rotationFailed) {
+                            runtime.root.updateRotation(new Quaternionf(smoothRot).mul(newRotation));
+                        } else runtime.root.updateRotation(new Quaternionf(rotation).mul(newRotation));
                     }
                     case XROT -> {
                         var newRotation = new Quaternionf(rotation).rotateXYZ(
@@ -192,7 +216,9 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
                                 Math.toRadians(-90 - yRot),
                                 0
                         );
-                        runtime.root.updateRotation(newRotation);
+                        if (updateRotation && !rotationFailed) {
+                            runtime.root.updateRotation(new Quaternionf(smoothRot).mul(newRotation));
+                        } else runtime.root.updateRotation(new Quaternionf(rotation).mul(newRotation));
                     }
                 }
             }

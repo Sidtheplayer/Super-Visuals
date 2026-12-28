@@ -24,6 +24,7 @@ import peak.reallypeak.client.compat_events.WomCompatEvent;
 import peak.reallypeak.registries.PeakParticleRegistry;
 import reascer.wom.main.WeaponsOfMinecraft;
 import yesman.epicfight.compat.ICompatModule;
+import yesman.epicfight.main.EpicFightSharedConstants;
 
 import java.nio.file.Path;
 import java.util.Optional;
@@ -51,7 +52,7 @@ public class SuperVisuals {
 
         modEventBus.addListener(this::addPackFindersEvent);
 
-        if(ModList.get().isLoaded(WeaponsOfMinecraft.MODID)){
+        if(ModList.get().isLoaded(WeaponsOfMinecraft.MODID) && EpicFightSharedConstants.isPhysicalClient()){
             ICompatModule.loadCompatModule(modEventBus, WomCompatEvent.class);
         }
 

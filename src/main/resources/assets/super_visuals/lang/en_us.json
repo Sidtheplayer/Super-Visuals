@@ -1,6 +1,6 @@
 {
-  "EF_TRAIL.enableRibbonGuard" : "Enable Ribbon Guard",
-  "super_visuals.emitter.config.ribbon_guard" : "Enable RibbonGuard - enable if some of weaponTrail's segments going invisible",
+  "EF_TRAIL.enableRibbonGuard" : "Disable Ribbon Guard",
+  "super_visuals.emitter.config.ribbon_guard" : "Disable RibbonGuard - enable if some of weaponTrail's segments going invisible",
   "EF_TRAIL.use_EF_lifetime" : "Use EF Lifetime",
   "epicvfx.emitter.config.use_EF_lifetime" : "Use Lifetime from epicfight trail-info.",
   "epicvfx.emitter.config.destroy_root_on_death" : "Destroy FX Root on Death of entity",

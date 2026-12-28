@@ -1,7 +1,6 @@
 package peak.reallypeak.client;
 
 import com.lowdragmc.lowdraglib2.math.HDRColor;
-import com.lowdragmc.photon.Photon;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.TextureMaterial;
@@ -115,9 +114,9 @@ public class EmitterProxy {
                                     ItemStack stack = entitypatch.getOriginal().getItemInHand(hand);
 
 
-                                    TextureMaterial material = makeTextureMaterialFromTrailInfo(result, stack);
+                                    derivedTrailData data = makeTrailDataFromTrailInfo(result, stack);
 
-                                    setupEmitterForTrail(emitter, material);
+                                    setupEmitterForTrail(emitter, data);
 
                                 }
                             } catch (Throwable e) {
@@ -141,17 +140,20 @@ public class EmitterProxy {
         }
     }
 
-    private static void setupEmitterForTrail(EFTrailEmitter emitter, TextureMaterial material) {
+    private static void setupEmitterForTrail(EFTrailEmitter emitter, derivedTrailData data) {
         emitter.config.renderer.getMaterials().getFirst().setMaterial(
-                material
+                data.material
         ).setCull(false).setDepthTest(true).setDepthMask(false);
+        emitter.config.setUse_trail_interpolation(data.disableRibbonGuard);
+        emitter.config.setDisable_ribbon_guard(data.disableRibbonGuard);
     }
 
-    public static @NotNull TextureMaterial makeTextureMaterialFromTrailInfo(TrailInfo result, ItemStack stack) {
+    public static @NotNull derivedTrailData makeTrailDataFromTrailInfo(TrailInfo result, ItemStack stack) {
         String path = String.valueOf(result.texturePath());
 
         TextureMaterial.HDRMode hdrMode = TextureMaterial.HDRMode.MULTIPLICATIVE;
         float intensity = 1.0f;
+        boolean dr = false;
 
         if (path.contains(".png_")) {
             String[] parts = path.split("\\.png_", 2);
@@ -159,11 +161,17 @@ public class EmitterProxy {
 
             String[] metadata = parts[1].split("_");
 
+
             hdrMode = metadata[0].equals("a") ? TextureMaterial.HDRMode.ADDITIVE : TextureMaterial.HDRMode.MULTIPLICATIVE;
 
-            if (metadata.length > 1) {
+            for (int i = 1; i < metadata.length; i++) {
+                if (metadata[i].equals("dr")) {
+                    dr = true;
+                    continue;
+                }
+
                 try {
-                    intensity = Float.parseFloat(metadata[1]);
+                    intensity = Float.parseFloat(metadata[i]);
                 } catch (NumberFormatException ignored) {
                 }
             }
@@ -183,7 +191,11 @@ public class EmitterProxy {
         material.setHdrMode(hdrMode);
         material.setDiscardThreshold(0.0001f);
 
-        return material;
+
+        return new derivedTrailData(material, dr);
+    }
+
+    public record derivedTrailData(TextureMaterial material, boolean disableRibbonGuard) {
     }
 
 

@@ -25,14 +25,22 @@ public class EFTrailConfig extends AraTrailConfig {
         return destroy_root_on_death;
     }
 
+    public void setDisable_ribbon_guard(boolean disable_ribbon_guard) {
+        this.disable_ribbon_guard = disable_ribbon_guard;
+    }
+
     @Configurable(
             name = "EF_TRAIL.enableRibbonGuard",
             tips = {"super_visuals.emitter.config.ribbon_guard"}
     )
-    protected boolean enable_ribbon_guard = false;
+    protected boolean disable_ribbon_guard = false;
 
-    public boolean isEnable_ribbon_guard() {
-        return enable_ribbon_guard;
+    public boolean isDisable_ribbon_guard() {
+        return disable_ribbon_guard;
+    }
+
+    public void setUse_trail_interpolation(boolean use_trail_interpolation) {
+        this.use_trail_interpolation = use_trail_interpolation;
     }
 
     @Configurable(

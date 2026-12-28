@@ -12,7 +12,7 @@
       "joint": "Tool_R",
       "item_skin_hand": "main_hand",
       "lifetime": 8,
-      "texture_path" : "wom:textures/particle/staff/weapon_trail/basic.png",
+      "texture_path" : "photon:nepoleon_trail",
       "particle_type": "super_visuals:trail_proxy"
     }
 	]

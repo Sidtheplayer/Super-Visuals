@@ -1,32 +1,31 @@
 package peak.reallypeak.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.lowdragmc.photon.client.gameobject.particle.aratrail.AraTrailParticle;
 import com.lowdragmc.photon.client.gameobject.particle.renderer.AraTrailParticleRenderer;
-import org.joml.Vector3f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Coerce;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import peak.reallypeak.client.photon.gameobject.particle.ef_trail.EFTrailRibbonGuard;
 import peak.reallypeak.client.photon.gameobject.particle.ef_trail.EFTrailParticle;
 
 
 @Mixin(value = AraTrailParticleRenderer.class, remap = false)
 public abstract class AraTrailParticleRendererMixin {
 
-    @Inject(method = "walkSpan", at = @At("HEAD"), require = 0)
-    private void ef$markEFTrail(AraTrailParticle particle, int start, int end, Vector3f localCamPosition,
-                          @Coerce Object sink, CallbackInfo ci) {
-        EFTrailRibbonGuard.active = particle instanceof EFTrailParticle t
-                && t.efTrailExecutor != null
-                && t.getEFTrailConfig().isEnable_ribbon_guard();
-    }
 
-    @Inject(method = "walkSpan", at = @At("RETURN"), require = 0)
-    private void ef$unMark(AraTrailParticle particle, int start, int end, Vector3f localCamPosition,
-                        @Coerce Object sink, CallbackInfo ci) {
-        EFTrailRibbonGuard.active = false;
+    @WrapOperation(
+            method = "walkSpan",
+            at = @At(value = "INVOKE",
+                    target = "Lcom/lowdragmc/photon/client/gameobject/particle/renderer/RibbonSides;scales([F[F[FIF[F)V"),
+            require = 0)
+    private void ef$scales(float[] positions, float[] offsets, float[] normals, int count, float facing, float[] sides, Operation<Void> original, @Local(argsOnly = true) AraTrailParticle particle) {
+        if (particle instanceof EFTrailParticle ef && ef.getEFTrailConfig().isDisable_ribbon_guard()) {
+            java.util.Arrays.fill(sides, 0, 2 * count, 1f);   // every side keeps its full reach
+            return;
+        }
+        original.call(positions, offsets, normals, count, facing, sides);
     }
-
 }
+
+

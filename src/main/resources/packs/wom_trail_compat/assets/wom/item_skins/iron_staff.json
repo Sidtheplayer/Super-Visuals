@@ -1,0 +1,11 @@
+{
+    "trail": {
+    	"color": [186, 186, 236],
+    	"begin_pos": [0.0, 0.0, 1.9],
+    	"end_pos": [0.0, 0.0, -1.9],
+    	"lifetime": 4,
+		"interpolations": 12,
+    	"texture_path": "photon:iron_staff_trail",
+    	"particle_type": "super_visuals:trail_proxy"
+    }
+}
