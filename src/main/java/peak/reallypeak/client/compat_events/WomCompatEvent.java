@@ -6,6 +6,7 @@ import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import com.lowdragmc.photon.client.fx.FXRuntime;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.bus.api.IEventBus;
@@ -35,6 +36,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
 
+import static peak.reallypeak.SuperVisuals.id;
 import static yesman.epicfight.api.animation.property.AnimationProperty.StaticAnimationProperty.*;
 
 
@@ -42,7 +44,7 @@ public class WomCompatEvent implements ICompatModule {
 
 
     private static String getSubID(String x) {
-        return SuperVisuals.id(x).toString();
+        return id(x).toString();
     }
 
 
@@ -120,8 +122,11 @@ public class WomCompatEvent implements ICompatModule {
     });
 
 
-    public static void hookOnToWomAnimations(FMLClientSetupEvent e) {
 
+
+    public static void hookOnToWomAnimations(FMLClientSetupEvent e) {
+        //Preload shit
+        FXHelper.keepPreloaded(id("obscuridad_start"),id("super_fire"),id("super_fire_weapon"),id("super_fire_weapon_lq"),id("super_fire_weapon_mid"));
 
         int overload_delay = EFUtils.AnimationTimeUtils.getWholeTicksFromAnimTime(0.0f);
 
@@ -131,6 +136,16 @@ public class WomCompatEvent implements ICompatModule {
 
 
             if (event.getAnimation().equals(AnimsSolar.SOLAR_BRASERO_OBSCURIDAD)){
+                JointTrackedEntityEffect hx = new JointTrackedEntityEffect(
+                        FXHelper.getFX(id("obscuridad_start")),
+                        patch.getOriginal().level(), patch.getOriginal(),
+                        Armatures.BIPED.get().toolL,
+                        new Vec3f(0, 0, 0),
+                        EntityEffectExecutor.AutoRotate.NONE,
+                        false
+                );
+                hx.setAllowMulti(true);
+                hx.start();
                 startObscuridadFlames(patch);
             }
 
@@ -151,7 +166,7 @@ public class WomCompatEvent implements ICompatModule {
         Vec3f solarweapon = new Vec3f(0, 0.6, 0);
 
         JointTrackedEntityEffect fx = new JointTrackedEntityEffect(
-                FXHelper.getFX(SuperVisuals.id("solar_fire_weapon")),
+                FXHelper.getFX(id("solar_fire_weapon")),
                 patch.getOriginal().level(), patch.getOriginal(),
                 Armatures.BIPED.get().toolR,
                 solarweapon,
@@ -165,7 +180,7 @@ public class WomCompatEvent implements ICompatModule {
 
 
         JointTrackedEntityEffect xfx = new JointTrackedEntityEffect(
-                FXHelper.getFX(SuperVisuals.id("solar_fire_weapon_lq")),
+                FXHelper.getFX(id("solar_fire_weapon_lq")),
                 patch.getOriginal().level(), patch.getOriginal(),
                 Armatures.BIPED.get().toolR,
                 solarweapon,
@@ -181,7 +196,7 @@ public class WomCompatEvent implements ICompatModule {
 
 
         JointTrackedEntityEffect hx = new JointTrackedEntityEffect(
-                FXHelper.getFX(SuperVisuals.id("solar_fire")),
+                FXHelper.getFX(id("solar_fire")),
                 patch.getOriginal().level(), patch.getOriginal(),
                 Armatures.BIPED.get().toolL,
                 new Vec3f(0.25, 0, 0),
@@ -195,7 +210,7 @@ public class WomCompatEvent implements ICompatModule {
     }
 
     private static void nepoSmokeBurst(StartActionEvent evt, LivingEntityPatch<?> patch, int overload_delay) {
-        FX smoke = FXHelper.getFX(SuperVisuals.id("nepo_smokeburst"));
+        FX smoke = FXHelper.getFX(id("nepo_smokeburst"));
         if (smoke == null) return;
 
         Joint joint = Armatures.BIPED.get().toolR;

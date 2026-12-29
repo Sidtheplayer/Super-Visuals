@@ -23,6 +23,8 @@ import java.util.List;
 
 public class EFPhotonMeshUtil {
 
+    private EFPhotonMeshUtil(){}
+
 
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static PhotonMesh getPhotonMesh(LivingEntityPatch<?> entityPatch, OpenMatrix4f[] poseMatrices, float yOffset) {
@@ -55,7 +57,7 @@ public class EFPhotonMeshUtil {
         return meshes;
     }
 
-
+    /// ** Used to transition mesh when the skinnedMesh topology is dynamically changing
     public static int skinInto(float[] out, int offset, SkinnedMesh mesh, Armature armature,
                                OpenMatrix4f[] rawPoses, OpenMatrix4f[] scratch, float yOffset) {
         Vector4f pos = new Vector4f();
