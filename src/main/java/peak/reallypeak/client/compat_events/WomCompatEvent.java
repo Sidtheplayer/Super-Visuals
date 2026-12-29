@@ -21,7 +21,7 @@ import reascer.wom.gameasset.animations.weapons.AnimsSolar;
 import reascer.wom.skill.WOMSkillDataKeys;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.event.EpicFightEventHooks;
-import yesman.epicfight.api.event.types.animation.AnimationBeginEvent;
+import yesman.epicfight.api.event.types.animation.StartActionEvent;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.compat.ICompatModule;
 import yesman.epicfight.gameasset.Armatures;
@@ -90,20 +90,20 @@ public class WomCompatEvent implements ICompatModule {
             return;
         }
 
-        var dm = container.getDataManager();
-        if (dm == null) {
+        var dataManager = container.getDataManager();
+        if (dataManager == null) {
             fxRuntime.destroy(false);
             return;
         }
 
-        if (!dm.hasData(WOMSkillDataKeys.SOLAR_OBSCURIDAD)
-                || !dm.hasData(WOMSkillDataKeys.HEAT_LEVEL)) {
+        if (!dataManager.hasData(WOMSkillDataKeys.SOLAR_OBSCURIDAD)
+                || !dataManager.hasData(WOMSkillDataKeys.HEAT_LEVEL)) {
             fxRuntime.destroy(false);
             return;
         }
 
-        Boolean obscuridad = dm.getDataValue(WOMSkillDataKeys.SOLAR_OBSCURIDAD);
-        Float sheat = dm.getDataValue(WOMSkillDataKeys.HEAT_LEVEL);
+        Boolean obscuridad = dataManager.getDataValue(WOMSkillDataKeys.SOLAR_OBSCURIDAD);
+        Float sheat = dataManager.getDataValue(WOMSkillDataKeys.HEAT_LEVEL);
         if (obscuridad == null || sheat == null) {
             fxRuntime.destroy(false);
             return;
@@ -134,22 +134,14 @@ public class WomCompatEvent implements ICompatModule {
                 startObscuridadFlames(patch);
             }
 
-
-        });
-        ///photon fx super_visuals:solar_fire entity_joint sidtheplayer Tool_L 0 0 0 0 0 0 0.25 0 0 0.5 0.5 0.5 0 false false xrot
-        EpicFightEventHooks.Animation.BEGIN.registerEvent(evt -> {
-
-            var patch = evt.getEntityPatch();
-
-            if (!patch.isLogicalClient()) return;
-
-            if (evt.getAnimation().id() == AnimsNapoleon.NAPOLEON_OVERLOAD.id()) {
-                nepoSmokeBurst(evt, patch, overload_delay);
+            if (event.getAnimation().equals(AnimsNapoleon.NAPOLEON_OVERLOAD)) {
+                nepoSmokeBurst(event, patch, overload_delay);
                 AnimsNapoleon.NAPOLEON_OVERLOAD.get().getProperty(TICK_EVENTS);
             }
 
 
         }, getSubID("wom_additions"));
+
 
     }
 
@@ -167,9 +159,25 @@ public class WomCompatEvent implements ICompatModule {
                 true
         );
         fx.setAllowMulti(false);
-        fx.setDelay(2);
+        fx.setDelay(15);
         fx.start();
         fx.addTickCallback(manageSolarLoopingFX);
+
+
+        JointTrackedEntityEffect xfx = new JointTrackedEntityEffect(
+                FXHelper.getFX(SuperVisuals.id("solar_fire_weapon_lq")),
+                patch.getOriginal().level(), patch.getOriginal(),
+                Armatures.BIPED.get().toolR,
+                solarweapon,
+                EntityEffectExecutor.AutoRotate.NONE,
+                true
+        );
+        xfx.setAllowMulti(false);
+        xfx.setDelay(15);
+        xfx.start();
+        xfx.addTickCallback(manageSolarLoopingFX);
+
+
 
 
         JointTrackedEntityEffect hx = new JointTrackedEntityEffect(
@@ -182,10 +190,11 @@ public class WomCompatEvent implements ICompatModule {
         );
         hx.setAllowMulti(false);
         hx.start();
+        hx.setDelay(15);
         hx.addTickCallback(manageSolarLoopingFX);
     }
 
-    private static void nepoSmokeBurst(AnimationBeginEvent evt, LivingEntityPatch<?> patch, int overload_delay) {
+    private static void nepoSmokeBurst(StartActionEvent evt, LivingEntityPatch<?> patch, int overload_delay) {
         FX smoke = FXHelper.getFX(SuperVisuals.id("nepo_smokeburst"));
         if (smoke == null) return;
 
