@@ -1,6 +1,5 @@
 package peak.reallypeak.mixin;
 
-import com.lowdragmc.photon.Photon;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
 import net.minecraft.world.entity.LivingEntity;
@@ -15,8 +14,6 @@ import peak.reallypeak.Utils.EFUtils;
 import peak.reallypeak.client.photon.executor.PointEffectExecutor;
 import reascer.wom.gameasset.ReuseableEvents;
 
-import reascer.wom.gameasset.animations.weapons.AnimsEnderblaster;
-import reascer.wom.gameasset.animations.weapons.AnimsNapoleon;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.utils.math.Vec2f;
 import yesman.epicfight.api.utils.math.Vec3f;

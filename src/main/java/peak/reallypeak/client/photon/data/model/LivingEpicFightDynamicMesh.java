@@ -4,12 +4,12 @@ import com.lowdragmc.lowdraglib2.configurator.annotation.ConfigSetter;
 import com.lowdragmc.lowdraglib2.configurator.annotation.Configurable;
 import com.lowdragmc.lowdraglib2.registry.annotation.LDLRegisterClient;
 import com.lowdragmc.lowdraglib2.syncdata.annotation.Persisted;
-import com.lowdragmc.photon.client.gameobject.emitter.data.model.IDynamicMesh;
-import com.lowdragmc.photon.client.gameobject.emitter.data.model.IModelSource;
-import com.lowdragmc.photon.client.gameobject.emitter.data.model.PhotonMesh;
+import com.lowdragmc.photon.client.gameobject.emitter.data.model.*;
 import net.minecraft.client.Minecraft;
+import net.minecraft.world.entity.Entity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
+import org.jetbrains.annotations.Nullable;
 import yesman.epicfight.api.asset.AssetAccessor;
 import yesman.epicfight.api.client.model.SkinnedMesh;
 import yesman.epicfight.api.model.Armature;
@@ -21,23 +21,31 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 import java.util.List;
 import java.util.Objects;
 
+
+@SuppressWarnings("unchecked")
 @OnlyIn(Dist.CLIENT)
 @LDLRegisterClient(name = "epicfight_model", registry = "photon:model_source")
 public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
 
-    // Non-final: the editor instance is unbound until `ensureBound()` resolves the local player,
-    // and the executor may rebind via `bind()`.
-    private LivingEntityPatch<?> entityPatch;
-    private AssetAccessor<SkinnedMesh> meshAccessor;
-
-
+    // ---- config (template only) -------------------------------
     @Configurable(name = "LivingEpicFightDynamicMesh.subtractEyeHeight",
             tips = "photon.model_source.epicfight_model.subtract_eye_height.tips")
     @Persisted
     private boolean subtractEyeHeight = false;
 
-    @Configurable(name = "LivingEpicFightDynamicMesh.InfoThing", tips = "photon.model_source.epicfight_model.info.tips")
+    @Configurable(name = "LivingEpicFightDynamicMesh.InfoThing",
+            tips = "photon.model_source.epicfight_model.info.tips")
     private int InfoThing;
+
+
+    /** true: registered template, previews local player. false: runtime, bound to one entity. */
+    private final boolean editorPreview;
+
+
+    @Nullable private Entity entity;
+    @Nullable private LivingEntityPatch<?> entityPatch;
+    @Nullable private AssetAccessor<SkinnedMesh> meshAccessor;
+
 
     private PhotonMesh topology = PhotonMesh.EMPTY;
     private boolean topologyBuilt = false;
@@ -46,28 +54,29 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
     private long revision = 1; // 0 is the topology's own rest pose
     private OpenMatrix4f[] lastPoses;
     private OpenMatrix4f[] scratch;
+    @Nullable private PhotonMesh cachedMesh;
+    private long cachedMeshRevision = -1;
 
-    /** For Editor/registry constructor that Lazily resolves the local player's mesh for preview */
+    /** Editor / registry constructor: lazily resolves the local player's mesh for preview. */
     public LivingEpicFightDynamicMesh() {
+        this.editorPreview = true;
     }
 
-    /** Runtime constructor. */
-    public LivingEpicFightDynamicMesh(LivingEntityPatch<?> entityPatch, AssetAccessor<SkinnedMesh> meshAccessor) {
-        this.entityPatch = entityPatch;
-        this.meshAccessor = meshAccessor;
+    /** Runtime constructor: bound to singel entity */
+    public LivingEpicFightDynamicMesh(@Nullable Entity entity, boolean subtractEyeHeight) {
+        this.editorPreview = false;
+        this.entity = entity;
+        this.subtractEyeHeight = subtractEyeHeight;
     }
 
-    /** Runtime binding - replaces the editor fallback with the target entity's patch */
-    public void bind(LivingEntityPatch<?> entityPatch, AssetAccessor<SkinnedMesh> meshAccessor) {
-        if (this.entityPatch != null && this.meshAccessor != null
-                && this.entityPatch.getOriginal().getId() == entityPatch.getOriginal().getId()
-                && this.meshAccessor.registryName().equals(meshAccessor.registryName())) {
-            return;
-        }
-        this.entityPatch = entityPatch;
-        this.meshAccessor = meshAccessor;
-        invalidate();
+    public boolean isEditorTemplate() {
+        return editorPreview;
     }
+
+    public boolean isSubtractEyeHeight() {
+        return subtractEyeHeight;
+    }
+
 
     @ConfigSetter(field = "subtractEyeHeight")
     public void setSubtractEyeHeight(boolean subtractEyeHeight) {
@@ -80,13 +89,27 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
     }
 
 
-
-    /**
-     * Resolve a binding, falling back to LocalPlayerPatch for editor preview
-     * Noop when already bound; the lookups only run on the editor path
-     */
     private boolean ensureBound() {
-        if (entityPatch != null && meshAccessor != null) return true;
+        return editorPreview ? ensurePreviewBound() : ensureRuntimeBound();
+    }
+
+    /** Runtime: resolve THIS entity. Retries while empty. Never touching the stale local player. */
+    private boolean ensureRuntimeBound() {
+        if (entity == null || !entity.isAlive()) return false;
+        var patch = EpicFightCapabilities.getEntityPatch(entity, LivingEntityPatch.class);
+        if (patch == null) return false;
+        entityPatch = patch;
+        var renderer = RenderEngine.getInstance().getEntityRenderer(patch.getOriginal());
+        if (renderer == null) return false;
+        var accessor = renderer.getMeshProvider(patch);
+        if (accessor == null || accessor.isEmpty()) return false;
+        meshAccessor = accessor;
+        return true;
+    }
+
+
+    private boolean ensurePreviewBound() {
+        if (entityPatch != null && meshAccessor != null && !meshAccessor.isEmpty()) return true;
         var player = Minecraft.getInstance().player;
         if (player == null) return false;
         var patch = EpicFightCapabilities.getEntityPatch(player, LivingEntityPatch.class);
@@ -95,16 +118,18 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         if (renderer == null) return false;
         var accessor = renderer.getMeshProvider(patch);
         if (accessor == null || accessor.isEmpty()) return false;
-        this.entityPatch = patch;
-        this.meshAccessor = accessor;
+        entityPatch = patch;
+        meshAccessor = accessor;
         return true;
     }
+
 
     private void refresh() {
         if (!ensureBound()) {
             if (topologyBuilt) {
                 topology = PhotonMesh.EMPTY;
                 topologyBuilt = false;
+                topologySignature = 0;
                 lastPoses = null;
                 geometry = new float[0];
                 revision++;
@@ -116,7 +141,7 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         OpenMatrix4f[] poses = armature.getPoseMatrices();
         List<SkinnedMesh> meshes = EFPhotonMeshUtil.collectMeshes(entityPatch, meshAccessor.get());
 
-        // subtract by the entity's current eye height so its feet land at entity.getY() properly
+        //try to subtract by the entity's current eye height so its feet land at entity.getY() properly (I dunno if it actually lands at feet)
         float yOffset = subtractEyeHeight ? -entityPatch.getOriginal().getEyeHeight() : 0f;
 
         int signature = signatureOf(meshes, yOffset);
@@ -139,7 +164,6 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         }
     }
 
-    /** Vertex count/order changes when the mesh set changes, a part is hidden/shown, or the Y shift changes */
     private static int signatureOf(List<SkinnedMesh> meshes, float yOffset) {
         int h = 1;
         for (SkinnedMesh mesh : meshes) {
@@ -174,33 +198,44 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
                 && a.m30 == b.m30 && a.m31 == b.m31 && a.m32 == b.m32 && a.m33 == b.m33;
     }
 
+    // ---- IDynamicMesh ------
     @Override public IDynamicMesh asDynamic() { return this; }
-    @Override public PhotonMesh topology() { refresh(); return topology; }
-    @Override public long revision()       { refresh(); return revision; }
-    @Override public float[] geometry()    { refresh(); return geometry; }
+    @Override public PhotonMesh topology()   { refresh(); return topology; }
+    @Override public long revision()         { refresh(); return revision; }
+    @Override public float[] geometry()      { refresh(); return geometry; }
 
+    // ---- IModelSource -----
     @Override
     public PhotonMesh getMesh() {
         refresh();
-        if (topology.isEmpty()) return topology;
-        return topology.withGeometry(geometry, this::tangents, revision);
+        if (topology.isEmpty()) {
+            // don't hand out a stale wrapper if empty....
+            cachedMesh = null;
+            cachedMeshRevision = -1;
+            return topology;
+        }
+        if (cachedMesh != null && cachedMeshRevision == revision) {
+            return cachedMesh;
+        }
+        cachedMesh = topology.withGeometry(geometry, this::tangents, revision);
+        cachedMeshRevision = revision;
+        return cachedMesh;
     }
 
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof LivingEpicFightDynamicMesh other)) return false;
-        if (subtractEyeHeight != other.subtractEyeHeight) return false;
-        if (entityPatch == null && other.entityPatch == null) return true;
-        if (entityPatch == null || other.entityPatch == null) return false;
-        return entityPatch.getOriginal().getId() == other.entityPatch.getOriginal().getId()
-                && meshAccessor.registryName().equals(other.meshAccessor.registryName());
+        if (o == null || getClass() != o.getClass()) return false;
+        var other = (LivingEpicFightDynamicMesh) o;
+        if (!editorPreview || !other.editorPreview) return false;
+        return subtractEyeHeight == other.subtractEyeHeight && InfoThing == other.InfoThing;
     }
 
     @Override
     public int hashCode() {
-        if (entityPatch == null) return Boolean.hashCode(subtractEyeHeight);
-        return Objects.hash(entityPatch.getOriginal().getId(), meshAccessor.registryName(), subtractEyeHeight);
+        return editorPreview
+                ? Objects.hash(subtractEyeHeight, InfoThing)
+                : System.identityHashCode(this);
     }
 
     @Override
@@ -211,17 +246,19 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         lastPoses = null;
         geometry = new float[0];
         scratch = null;
+        cachedMesh = null;
+        cachedMeshRevision = -1;
         revision++;
+        entityPatch = null;
+        meshAccessor = null;
     }
 
     @Override
     public IModelSource copy() {
+        if (!editorPreview) return this;
         var copy = new LivingEpicFightDynamicMesh();
-        copy.entityPatch = this.entityPatch;
-        copy.meshAccessor = this.meshAccessor;
         copy.subtractEyeHeight = this.subtractEyeHeight;
+        copy.InfoThing = this.InfoThing;
         return copy;
     }
-
-
 }

@@ -23,5 +23,6 @@ public abstract class MixinParticleEngine {
         EFPatchExecutor.CACHE.clear();
         JointTrackedEntityEffect.CACHE.clear();
         AnimBoundJointEffect.CACHE.clear();
+
     }
 }

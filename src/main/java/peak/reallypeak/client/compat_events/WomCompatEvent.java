@@ -112,7 +112,7 @@ public class WomCompatEvent implements ICompatModule {
         }
 
 
-        boolean shouldDestroy = obscuridad || sheat <= 0.0f;
+        boolean shouldDestroy = !obscuridad || sheat <= 0.0f;
 
         if (shouldDestroy) {
             fxRuntime.destroy(false);
@@ -164,6 +164,8 @@ public class WomCompatEvent implements ICompatModule {
                 hx.start();
                 startObscuridadFlames(patch);
             }
+
+
 
 
 

@@ -5,8 +5,8 @@
   "epicvfx.emitter.config.use_EF_lifetime" : "Use Lifetime from epicfight trail-info.",
   "epicvfx.emitter.config.destroy_root_on_death" : "Destroy FX Root on Death of entity",
   "EF_TRAIL.destroy_root_on_death" : "Destroy root on death",
-  "EF_TRAIL.enableEFTrailInterpolations" : "Use EFTrail interpolation number as fixed-rate samplingMode's samplingRate",
-  "super_visuals.emitter.config.efTrailInterpolation" : "UseFull with Ribbon Guard",
+  "EF_TRAIL.enableEFTrailInterpolations" : "Use TrailInfo interpolation",
+  "super_visuals.emitter.config.efTrailInterpolation" : "Use TrailInfo interpolation number as fixed-rate samplingMode's samplingRate",
   "pack.wom_trail_compat.title": "Wom trails using photon trails from super visuals",
 
   "photon.model_source.epicfight_model": "EpicFight Living Model",
