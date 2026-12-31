@@ -1,4 +1,4 @@
-package peak.reallypeak.client.photon.gameobject;
+package peak.reallypeak.client.photon.data.model;
 
 import com.lowdragmc.photon.client.gameobject.emitter.data.model.IModelSource;
 import com.lowdragmc.photon.client.gameobject.emitter.data.model.PhotonMesh;

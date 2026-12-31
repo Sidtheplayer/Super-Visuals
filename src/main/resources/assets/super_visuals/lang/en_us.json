@@ -7,6 +7,12 @@
   "EF_TRAIL.destroy_root_on_death" : "Destroy root on death",
   "EF_TRAIL.enableEFTrailInterpolations" : "Use EFTrail interpolation number as fixed-rate samplingMode's samplingRate",
   "super_visuals.emitter.config.efTrailInterpolation" : "UseFull with Ribbon Guard",
-  "pack.wom_trail_compat.title": "Wom trails using photon trails from super visuals"
+  "pack.wom_trail_compat.title": "Wom trails using photon trails from super visuals",
 
+  "photon.model_source.epicfight_model": "EpicFight Living Model",
+  "LivingEpicFightDynamicMesh.subtractEyeHeight" : "Subtract Entity Eye-height",
+  "photon.model_source.epicfight_model.subtract_eye_height.tips": "subtracts entity's eye-height from mesh's Y when generating",
+
+  "LivingEpicFightDynamicMesh.InfoThing" : "InfoThing(Does nothing)",
+  "photon.model_source.epicfight_model.info.tips" : "The EntityPatch that the skinned mesh is derived from is automatically binded to correct one, when the FX is spawned by any executor that extends EntityPatchEffect [Uses LocalPlayerPatch for Editor Preview]"
 }

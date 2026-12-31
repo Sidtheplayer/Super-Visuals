@@ -5,10 +5,12 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AraTrailParticleAccessor",
+    "FXEffectExecutorAccessor",
     "WomReusableEventsMixin"
   ],
   "client": [
     "AraTrailParticleRendererMixin",
+    "EntityEffectExecutorMixin",
     "MixinParticleEngine"
   ],
   "injectors": {

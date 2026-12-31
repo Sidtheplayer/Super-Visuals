@@ -1,6 +1,7 @@
 package peak.reallypeak.client.compat_events;
 
 import com.lowdragmc.lowdraglib2.utils.consumer.Consumer4;
+import com.lowdragmc.photon.Photon;
 import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXHelper;
@@ -46,7 +47,6 @@ public class WomCompatEvent implements ICompatModule {
     private static String getSubID(String x) {
         return id(x).toString();
     }
-
 
 
     public static Function<PlayerPatch<?>, Pair<SkillContainer, Float>> getSolarHeat = (patch -> {
@@ -121,12 +121,27 @@ public class WomCompatEvent implements ICompatModule {
 
     });
 
-
+    private static ResourceLocation pd(String s){return Photon.id(s);}
 
 
     public static void hookOnToWomAnimations(FMLClientSetupEvent e) {
         //Preload shit
-        FXHelper.keepPreloaded(id("obscuridad_start"),id("super_fire"),id("super_fire_weapon"),id("super_fire_weapon_lq"),id("super_fire_weapon_mid"));
+        FXHelper.keepPreloaded(
+                id("obscuridad_start"),
+                id("super_fire"), id("super_fire_weapon"),
+                id("super_fire_weapon_lq"), id("super_fire_weapon_mid"),
+                id("nepo_smoke_burst"), id("ender_shoot"),
+
+                pd("moonless_trail"),
+                pd("backup_trail"),
+                pd("nepoleon_trail"),
+                pd("agony_trail"),
+                pd("antitheus_trail"),
+                pd("moonless_blade_edge"),
+                pd("iron_staff_trail"),
+                pd("gold_staff_trail"),
+                pd("dia_staff_trail")
+        );
 
         int overload_delay = EFUtils.AnimationTimeUtils.getWholeTicksFromAnimTime(0.0f);
 
@@ -135,7 +150,7 @@ public class WomCompatEvent implements ICompatModule {
             if (!patch.isLogicalClient()) return;
 
 
-            if (event.getAnimation().equals(AnimsSolar.SOLAR_BRASERO_OBSCURIDAD)){
+            if (event.getAnimation().equals(AnimsSolar.SOLAR_BRASERO_OBSCURIDAD)) {
                 JointTrackedEntityEffect hx = new JointTrackedEntityEffect(
                         FXHelper.getFX(id("obscuridad_start")),
                         patch.getOriginal().level(), patch.getOriginal(),
@@ -145,9 +160,12 @@ public class WomCompatEvent implements ICompatModule {
                         false
                 );
                 hx.setAllowMulti(true);
+                hx.setDelay(15);
                 hx.start();
                 startObscuridadFlames(patch);
             }
+
+
 
             if (event.getAnimation().equals(AnimsNapoleon.NAPOLEON_OVERLOAD)) {
                 nepoSmokeBurst(event, patch, overload_delay);
@@ -191,8 +209,6 @@ public class WomCompatEvent implements ICompatModule {
         xfx.setDelay(15);
         xfx.start();
         xfx.addTickCallback(manageSolarLoopingFX);
-
-
 
 
         JointTrackedEntityEffect hx = new JointTrackedEntityEffect(
