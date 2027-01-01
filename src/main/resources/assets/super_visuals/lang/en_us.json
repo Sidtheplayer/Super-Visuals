@@ -1,18 +1,71 @@
 {
-  "EF_TRAIL.enableRibbonGuard" : "Disable Ribbon Guard",
-  "super_visuals.emitter.config.ribbon_guard" : "Disable RibbonGuard - enable if some of weaponTrail's segments going invisible",
-  "EF_TRAIL.use_EF_lifetime" : "Use EF Lifetime",
-  "epicvfx.emitter.config.use_EF_lifetime" : "Use Lifetime from epicfight trail-info.",
-  "epicvfx.emitter.config.destroy_root_on_death" : "Destroy FX Root on Death of entity",
-  "EF_TRAIL.destroy_root_on_death" : "Destroy root on death",
-  "EF_TRAIL.enableEFTrailInterpolations" : "Use TrailInfo interpolation",
-  "super_visuals.emitter.config.efTrailInterpolation" : "Use TrailInfo interpolation number as fixed-rate samplingMode's samplingRate",
+  "EF_TRAIL.enableRibbonGuard": "Disable Ribbon Guard",
+  "super_visuals.emitter.config.ribbon_guard": "Disable RibbonGuard - enable if some of weaponTrail's segments going invisible",
+  "EF_TRAIL.use_EF_lifetime": "Use EF Lifetime",
+  "epicvfx.emitter.config.use_EF_lifetime": "Use Lifetime from epicfight trail-info.",
+  "epicvfx.emitter.config.destroy_root_on_death": "Destroy FX Root on Death of entity",
+  "EF_TRAIL.destroy_root_on_death": "Destroy root on death",
+  "EF_TRAIL.enableEFTrailInterpolations": "Use TrailInfo interpolation",
+  "super_visuals.emitter.config.efTrailInterpolation": "Use TrailInfo interpolation number as fixed-rate samplingMode's samplingRate",
   "pack.wom_trail_compat.title": "Wom trails using photon trails from super visuals",
 
   "photon.model_source.epicfight_model": "EpicFight Living Model",
-  "LivingEpicFightDynamicMesh.subtractEyeHeight" : "Subtract Entity Eye-height",
+
+  "LivingEpicFightDynamicMesh.subtractEyeHeight": "Subtract Entity Eye-height",
   "photon.model_source.epicfight_model.subtract_eye_height.tips": "subtracts entity's eye-height from mesh's Y when generating",
 
-  "LivingEpicFightDynamicMesh.InfoThing" : "InfoThing(Does nothing)",
-  "photon.model_source.epicfight_model.info.tips" : "The EntityPatch that the skinned mesh is derived from is automatically binded to correct one, when the FX is spawned by any executor that extends EntityPatchEffect [Uses LocalPlayerPatch for Editor Preview]"
+  "LivingEpicFightDynamicMesh.includeHidden": "Include Hidden Mesh Parts",
+  "photon.model_source.epicfight_model.include_hidden.tips": "Include mesh parts the game currently hides (first-person hiding, armor covers, etc.). When enabled, hidden flags on the base mesh's parts are ignored.",
+
+  "LivingEpicFightDynamicMesh.partSelection": "Mesh Part Selection",
+  "photon.model_source.epicfight_model.part_selection.tips": "Which skinned meshes this source bakes: entity body only, armor meshes only, or body + armor.",
+
+  "LivingEpicFightDynamicMesh.PartSelection.BODY": "Body Only",
+  "LivingEpicFightDynamicMesh.PartSelection.ARMOR_ONLY": "Armor Only",
+  "LivingEpicFightDynamicMesh.PartSelection.BODY_AND_ARMOR": "Body + Armor",
+
+  "photon.model_source.epicfight_model.part_selection.BODY": "Body Only",
+  "photon.model_source.epicfight_model.part_selection.ARMOR_ONLY": "Armor Only",
+  "photon.model_source.epicfight_model.part_selection.BODY_AND_ARMOR": "Body + Armor",
+
+  "LivingEpicFightDynamicMesh.armorTextureFilter": "Armor Texture Filter",
+  "photon.model_source.epicfight_model.armor_texture_filter.tips": "If non-empty, only armor pieces whose texture path ends with this string are included (e.g. 'layer_1' or 'layer_2' for vanilla armor). Leave empty to include all armor.",
+
+  "LivingEpicFightDynamicMesh.InfoThing": "InfoThing (Does nothing)",
+  "photon.model_source.epicfight_model.info.tips": "The EntityPatch that the skinned mesh is derived from is automatically binded to correct one, when the FX is spawned by any executor that extends EntityPatchEffect [Uses LocalPlayerPatch for Editor Preview]",
+
+  "LivingEpicFightDynamicMesh.snapshotMode": "Snapshot Mode (After Images)",
+  "LivingEpicFightDynamicMesh.snapshotSlots": "Snapshot Slots",
+  "LivingEpicFightDynamicMesh.snapshotFreezeFacing": "Freeze Facing",
+  "photon.model_source.epicfight_model.snapshot_mode.tips": "Each new particle keeps the pose the entity had when it spawned. Use World simulation space.",
+  "photon.model_source.epicfight_model.snapshot_slots.tips": "Maximum distinct after images visible at once. The oldest disappear when exceeded.",
+  "photon.model_source.epicfight_model.snapshot_freeze_facing.tips": "Keep the entity's body rotation from spawn time. Untick if after images come out rotated twice.",
+
+  "photon.material.player_texture": "Player Skin Texture",
+  "photon.material.various_utility_texture" : "Various Utility Texture",
+  "VariousUtilityTextureMaterial.textureMode": "Texture Mode",
+  "super_visuals.material.player_texture.mode.tips": "Where the texture comes from: fixed image, local player's skin, the entity's body texture, its armor texture, or the mob type selected below.",
+
+  "VariousUtilityTextureMaterial.TextureMode.FIXED": "Fixed",
+  "VariousUtilityTextureMaterial.TextureMode.LOCAL_PLAYER_SKIN": "Local Player Skin",
+  "VariousUtilityTextureMaterial.TextureMode.BODY": "Entity Body Texture",
+  "VariousUtilityTextureMaterial.TextureMode.ARMOR": "Entity Armor Texture",
+  "VariousUtilityTextureMaterial.TextureMode.ENTITY_TYPE": "Selected Mob Texture",
+
+  "super_visuals.material.entity_texture": "Entity Texture",
+  "various_utility_kila_material": "Entity Kila Material",
+  "various_utility_shader_graph": "Entity Shader Graph",
+
+  "VariousUtilityTextureMaterial.armorTextureFilter": "Armor Texture Filter",
+  "super_visuals.material.player_texture.armor_filter.tips": "If non-empty, only armor pieces whose texture path ends with this string are used (e.g. 'layer_1' or 'layer_2' for vanilla armor). Leave empty for any piece.",
+
+  "VariousUtilityTextureMaterial.autoDetectFromMesh": "Auto Detect From Mesh",
+  "super_visuals.material.player_texture.auto_detect.tips": "When enabled, the texture mode is chosen automatically from the mesh's Part Selection (BODY → body, ARMOR_ONLY → armor, BODY_AND_ARMOR → body or armor depending on Armor Variant).",
+
+  "VariousUtilityTextureMaterial.armorVariant": "Armor Variant",
+  "super_visuals.material.player_texture.armor_variant.tips": "When Auto Detect is enabled and the mesh uses Body + Armor, tick this on the armor material so it samples the armor texture instead of the body texture.",
+
+  "VariousUtilityTextureMaterial.previewMob": "Preview Mob",
+  "super_visuals.material.player_texture.preview_mob.tips": "Select a living entity type to use its body texture (ENTITY_TYPE mode) and preview its resolved body/armor textures.",
+  "super_visuals.material.player_texture.preview_mob.none": "(none)"
 }
