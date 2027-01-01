@@ -5,6 +5,7 @@ import com.lowdragmc.photon.client.fx.EntityEffectExecutor;
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.fx.FXRuntime;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import lombok.Getter;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -43,39 +44,35 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
     private final boolean updateRotation;
 
 
-
-    private final List<Consumer4<IFXObject, EntityPatch<?>,Map<Entity, List<JointTrackedEntityEffect>>,FXRuntime>> tickTasks = new ArrayList<>();
-    private final List<Consumer<IFXObject>> frameTasks = new ArrayList<>();
+    private final List<Consumer4<IFXObject, EntityPatch<?>, Map<Entity, List<JointTrackedEntityEffect>>, FXRuntime>> tickTasks = new ArrayList<>();
+    private final List<Consumer<FXRuntime>> frameTasks = new ArrayList<>();
     private final List<Runnable> oneShotCallbacks = new ArrayList<>();
 
     // Using caches to optimise — allocating new matrices/patches every frame = my pc tweaking
 
     // Position lerp
-    private final Vector3f prevPos    = new Vector3f();
+    private final Vector3f prevPos = new Vector3f();
     private final Vector3f currentPos = new Vector3f();
-    private final Vector3f smoothPos  = new Vector3f();
-    private boolean posBootstrapped   = false;
+    private final Vector3f smoothPos = new Vector3f();
+    private boolean posBootstrapped = false;
 
 
     // Rotation slerp
-    private final Quaternionf prevRot    = new Quaternionf();
+    private final Quaternionf prevRot = new Quaternionf();
     private final Quaternionf currentRot = new Quaternionf();
-    private final Quaternionf smoothRot  = new Quaternionf();
-    private boolean rotBootstrapped      = false;
+    private final Quaternionf smoothRot = new Quaternionf();
+    private boolean rotBootstrapped = false;
 
     // Reused every tick — avoid allocating a new Matrix every frame
     private final Matrix4f jomlMatrix = new Matrix4f();
 
     // Resolve and Cache patch and reused every frame
-    private LivingEntityPatch<?> cachedPatch  = null;
+    @Getter
+    private LivingEntityPatch<?> cachedPatch = null;
 
     private boolean rotationFailed = false;
 
     private long lastUpdateTick = -1L;
-
-    public LivingEntityPatch<?> getCachedPatch() {
-        return cachedPatch;
-    }
 
     /**
      * @param fx             photon fx — FXHelper.getFX(ResourceLocation.parse("photon:trail"))
@@ -89,8 +86,8 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
     public JointTrackedEntityEffect(FX fx, Level level, Entity entity, Joint joint,
                                     Vec3f translation, AutoRotate autoRotate, boolean updateRotation) {
         super(fx, level, entity, autoRotate);
-        this.joint          = joint;
-        this.translation    = translation;
+        this.joint = joint;
+        this.translation = translation;
         this.updateRotation = updateRotation;
     }
 
@@ -116,17 +113,20 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
     @Override
     public void updateFXObjectTick(IFXObject fxObject) {
         if (runtime == null || fxObject != runtime.root) {
-            return;
-        }
-        if (!entity.isAlive()) {
-            runtime.destroy(forcedDeath);
-            retire(CACHE, entity);
-        } else if (runtimeEnded()) {
-            retire(CACHE, entity);
-        }
 
-        for (Consumer4<IFXObject, EntityPatch<?>, Map<Entity, List<JointTrackedEntityEffect>>, FXRuntime> task : tickTasks) {
-            task.accept(fxObject, cachedPatch, CACHE, this.runtime);
+
+            if (!entity.isAlive()) {
+                runtime.destroy(forcedDeath);
+                retire(CACHE, entity);
+            } else if (runtimeEnded()) {
+                retire(CACHE, entity);
+            }
+
+            if (!tickTasks.isEmpty()) {
+                for (Consumer4<IFXObject, EntityPatch<?>, Map<Entity, List<JointTrackedEntityEffect>>, FXRuntime> task : tickTasks) {
+                    task.accept(fxObject, cachedPatch, CACHE, this.runtime);
+                }
+            }
         }
     }
 
@@ -137,10 +137,17 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
 
     @Override
     public void updateFXObjectFrame(IFXObject fxObject, float partialTicks) {
+
+
         if (runtime == null || fxObject != runtime.root) return;
         if (Minecraft.getInstance().player == null) return;
         if (!(entity instanceof LivingEntity living)) return;
 
+        if (!frameTasks.isEmpty()) {
+            frameTasks.forEach(
+                    task -> task.accept(runtime) //Epic-fight doesn't support non-living entities anyway
+            );
+        }
 
         // Resolve patch once
         if (cachedPatch == null) {
@@ -168,17 +175,17 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
 
         // Slerp rotation across the tick window using partialTicks
         if (updateRotation && !rotationFailed) {
-             prevRot.slerp(currentRot, partialTicks, smoothRot);
+            prevRot.slerp(currentRot, partialTicks, smoothRot);
         }
 
         ModifiedSuper(fxObject, partialTicks); //Modified super from Parent class
     }
 
-    private void ModifiedSuper(IFXObject fxObject, float partialTicks){
+    private void ModifiedSuper(IFXObject fxObject, float partialTicks) {
         if (runtime != null && fxObject == runtime.root) {
             if (!entity.isAlive()) return;
 
-            if(autoRotate == AutoRotate.NONE && updateRotation && !rotationFailed){
+            if (autoRotate == AutoRotate.NONE && updateRotation && !rotationFailed) {
                 runtime.root.updateRotation(new Quaternionf(smoothRot).mul(rotation)); // multiply joint-rotation with offset to local space
             }
 
@@ -239,7 +246,7 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
 
             // Poses at each tick boundary
             Pose prevPose = cachedPatch.getAnimator().getPose(0.0F);
-            Pose curPose  = cachedPatch.getAnimator().getPose(1.0F);
+            Pose curPose = cachedPatch.getAnimator().getPose(1.0F);
 
             // Full world-space transforms
             OpenMatrix4f prevWorldModelTf = OpenMatrix4f
@@ -255,12 +262,12 @@ public class JointTrackedEntityEffect extends EntityEffectExecutor {
             // Apply Joint transform on top of world model transform
             OpenMatrix4f prevJointTf = cachedPatch.getArmature()
                     .getBoundTransformFor(prevPose, joint).mulFront(prevWorldModelTf);
-            OpenMatrix4f curJointTf  = cachedPatch.getArmature()
+            OpenMatrix4f curJointTf = cachedPatch.getArmature()
                     .getBoundTransformFor(curPose, joint).mulFront(curWorldModelTf);
 
             // transform translation offset through the joint world matrix
             Vec3 prevJointPos = OpenMatrix4f.transform(prevJointTf, translation.toDoubleVector());
-            Vec3 curJointPos  = OpenMatrix4f.transform(curJointTf, translation.toDoubleVector());
+            Vec3 curJointPos = OpenMatrix4f.transform(curJointTf, translation.toDoubleVector());
 
             // advance Or bootstrap position window
             if (!posBootstrapped) {

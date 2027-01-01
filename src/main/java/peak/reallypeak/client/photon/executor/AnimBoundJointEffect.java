@@ -2,6 +2,8 @@ package peak.reallypeak.client.photon.executor;
 
 import com.lowdragmc.photon.client.fx.FX;
 import com.lowdragmc.photon.client.gameobject.IFXObject;
+import lombok.Getter;
+import lombok.Setter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
@@ -21,6 +23,14 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
 
 
     private final AnimationManager.AnimationAccessor<? extends DynamicAnimation> bound_Animation;
+
+
+    /// Makes boundAnimation's PlaySpeedModifier affect FX Speed timeline
+    @Setter @Getter
+    private boolean useEFPlaySpeed = false;
+
+    @Setter @Getter
+    private float rateModifier = 0.0f;
 
     /**
      * @param fx             photon fx — FXHelper.getFX(ResourceLocation.parse("photon:trail"))
@@ -43,6 +53,8 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
         if(EpicFightSharedConstants.IS_DEV_ENV) entity.sendSystemMessage(Component.literal("AnimBoundEffek fired"));
     }
 
+
+
     private boolean armed = false;
     private int waited = 0;
 
@@ -61,6 +73,21 @@ public class AnimBoundJointEffect extends JointTrackedEntityEffect{
             runtime.destroy(forcedDeath);
         }
 
+    }
+
+    @Override
+    public void updateFXObjectFrame(IFXObject fxObject, float partialTicks) {
+        super.updateFXObjectFrame(fxObject, partialTicks);
+        if(runtime != null){
+
+            if (useEFPlaySpeed) {
+                var PlaySpeedModifier = bound_Animation.get().getPlaySpeed(getCachedPatch(), bound_Animation.get());
+
+                float playBackModifier = Math.max( 0, PlaySpeedModifier);
+                runtime.setRate(playBackModifier + rateModifier);
+            }
+
+        }
     }
 
 
