@@ -138,6 +138,7 @@ public class VariousUtilityTextureMaterial extends TextureMaterial implements En
         mat.discardThreshold = discardThreshold;
         mat.hdr = hdr.copy();
         mat.hdrMode = hdrMode;
+        mat.blendFrames = blendFrames;
         mat.pixelArt.setEnable(pixelArt.isEnable());
         mat.pixelArt.bits = pixelArt.bits;
         mat.softParticles.copyFrom(softParticles);

@@ -10,7 +10,9 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.model.*;
 import lombok.AccessLevel;
 import lombok.Getter;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.MissingTextureAtlasSprite;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.api.distmarker.OnlyIn;
 import org.jetbrains.annotations.Nullable;
@@ -100,6 +102,16 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
     @Persisted
     private boolean snapshotFreezeFacing = true;
 
+    /**
+     * VFX graphs: put the mesh where the entity is, facing the way it faces. Off: model space, at the
+     * effect object.
+     */
+    @Getter
+    @Configurable(name = "LivingEpicFightDynamicMesh.vfxPlaceOnEntity",
+            tips = "photon.model_source.epicfight_model.vfx_place_on_entity.tips")
+    @Persisted
+    private boolean vfxPlaceOnEntity = true;
+
     @Configurable(name = "LivingEpicFightDynamicMesh.InfoThing",
             tips = "photon.model_source.epicfight_model.info.tips")
     private boolean InfoThing;
@@ -127,7 +139,13 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
     @Nullable
     private PhotonMesh cachedMesh;
     private long cachedMeshRevision = -1;
+    /** One list per submesh of {@link #topology}. */
+    private List<List<TextureLayer>> textureLayers = List.of();
+    @Nullable
+    private IModelSource texturedView;
 
+    private record Piece(SkinnedMesh mesh, TextureLayer layer) {
+    }
 
 
     /**
@@ -220,33 +238,25 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
 
     //Mesh selection
 
-    private List<SkinnedMesh> collectSelectedMeshes(LivingEntityPatch<?> patch, SkinnedMesh body) {
-        if (partSelection == PartSelection.BODY) {
-            return List.of(body);
+    private List<Piece> collectPieces(LivingEntityPatch<?> patch, SkinnedMesh body) {
+        var pieces = new ArrayList<Piece>();
+        if (partSelection != PartSelection.ARMOR_ONLY) {
+            var texture = EntityTextureResolver.bodyTexture(patch.getOriginal());
+            pieces.add(new Piece(body, new TextureLayer(texture, -1)));
         }
-        var armor = collectFilteredArmor(patch);
-        if (partSelection == PartSelection.ARMOR_ONLY) {
-            return armor;
+        if (partSelection != PartSelection.BODY) {
+            for (var armor : EFPhotonMeshUtil.collectArmorEntries(patch)) {
+                var texture = armor.texture();
+                if (armorTextureFilter != null && !armorTextureFilter.isEmpty()
+                        && (texture == null || !EntityTextureResolver.matchesFilter(texture, armorTextureFilter))) {
+                    continue;
+                }
+                var shown = texture != null ? texture : MissingTextureAtlasSprite.getLocation();
+                pieces.add(new Piece(armor.mesh(), new TextureLayer(shown, armor.tint())));
+            }
         }
-        // BODY_AND_ARMOR
-        var result = new ArrayList<SkinnedMesh>(1 + armor.size());
-        result.add(body);
-        result.addAll(armor);
-        return result;
+        return pieces;
     }
-
-    private List<SkinnedMesh> collectFilteredArmor(LivingEntityPatch<?> patch) {
-        var entries = EFPhotonMeshUtil.collectArmorEntries(patch);
-        if (armorTextureFilter == null || armorTextureFilter.isEmpty()) {
-            return entries.stream().map(EFPhotonMeshUtil.ArmorEntry::mesh).toList();
-        }
-        return entries.stream()
-                .filter(e -> e.texture() != null && EntityTextureResolver.matchesFilter(e.texture(), armorTextureFilter))
-                .map(EFPhotonMeshUtil.ArmorEntry::mesh)
-                .toList();
-    }
-
-
 
     private void refresh() {
         if (!ensureBound()) {
@@ -258,6 +268,7 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
                 geometry = new float[0];
                 cachedMesh = null;
                 cachedMeshRevision = -1;
+                textureLayers = List.of();
                 revision++;
             }
             return;
@@ -265,15 +276,19 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
 
         Armature armature = entityPatch.getArmature();
         OpenMatrix4f[] poses = armature.getPoseMatrices();
-        List<SkinnedMesh> meshes = collectSelectedMeshes(entityPatch, meshAccessor.get());
+        var pieces = collectPieces(entityPatch, meshAccessor.get());
+        List<SkinnedMesh> meshes = pieces.stream().map(Piece::mesh).toList();
+        List<List<TextureLayer>> layers = pieces.stream().map(piece -> List.of(piece.layer())).toList();
 
         // subtract by the entity's current eye height so its feet land at entity.getY() properly
         float yOffset = subtractEyeHeight ? -entityPatch.getOriginal().getEyeHeight() : 0f;
 
-        int signature = signatureOf(meshes, yOffset, includeHidden);
+        // textures too: the atlas is cached per topology, so a new skin or armor dye needs a new one
+        int signature = 31 * signatureOf(meshes, yOffset, includeHidden) + layers.hashCode();
         boolean topologyChanged = !topologyBuilt || signature != topologySignature;
         if (topologyChanged) {
-            topology = EFPhotonMeshUtil.bakeMeshes(meshes, armature, poses, yOffset, includeHidden);
+            topology = EFPhotonMeshUtil.bakeSubmeshes(meshes, armature, poses, yOffset, includeHidden);
+            textureLayers = layers;
             topologySignature = signature;
             topologyBuilt = true;
             geometry = new float[topology.vertexCount() * PhotonMesh.FLOATS_PER_GEOMETRY];
@@ -361,6 +376,57 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
 
     //  IModelSource
 
+    /**
+     * How VFX graphs bind this model is that they hold a fresh copy of the template and ask it who it is for this effect.
+     * Particle emitters never call this; the executor mixin binds those.
+     */
+    @Override
+    public IModelSource taken(Moment moment) {
+        if (!editorPreview) return this;
+        // the editor's scene is not the game world: keep previewing the local player there
+        if (moment.level() != Minecraft.getInstance().level) return this;
+        if (!(moment.owner() instanceof LivingEntity owner)) return EpicFightMeshView.blank();
+
+        var runtime = new LivingEpicFightDynamicMesh(owner,
+                subtractEyeHeight && !vfxPlaceOnEntity, // a placed mesh already has its feet on the ground
+                includeHidden, partSelection, armorTextureFilter);
+        var view = EpicFightMeshView.following(runtime, vfxPlaceOnEntity, snapshotMode);
+        view.shown(moment);
+        return view;
+    }
+
+    @Override
+    public IModelSource textured() {
+        if (texturedView == null) {
+            texturedView = EpicFightMeshView.following(this, false, false).textured();
+        }
+        return texturedView;
+    }
+
+    @Override
+    public IModelSource still() {
+        return EpicFightMeshView.following(this, false, true);
+    }
+
+    // read after topology(), which refreshes; these do not
+
+    long currentRevision() {
+        return revision;
+    }
+
+    float[] currentGeometry() {
+        return geometry;
+    }
+
+    List<List<TextureLayer>> currentLayers() {
+        return textureLayers;
+    }
+
+    @Nullable
+    LivingEntityPatch<?> patch() {
+        return entityPatch;
+    }
+
     @Override
     public PhotonMesh getMesh() {
         refresh();
@@ -385,6 +451,7 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         scratch = null;
         cachedMesh = null;
         cachedMeshRevision = -1;
+        textureLayers = List.of();
         revision++;
         entityPatch = null;
         meshAccessor = null;
@@ -402,6 +469,7 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
         copy.snapshotMode = this.snapshotMode;
         copy.snapshotSlots = this.snapshotSlots;
         copy.snapshotFreezeFacing = this.snapshotFreezeFacing;
+        copy.vfxPlaceOnEntity = this.vfxPlaceOnEntity;
         return copy;
     }
 
@@ -417,14 +485,16 @@ public class LivingEpicFightDynamicMesh implements IDynamicMesh, IModelSource {
                 && Objects.equals(armorTextureFilter, other.armorTextureFilter)
                 && snapshotMode == other.snapshotMode
                 && snapshotSlots == other.snapshotSlots
-                && snapshotFreezeFacing == other.snapshotFreezeFacing;
+                && snapshotFreezeFacing == other.snapshotFreezeFacing
+                && vfxPlaceOnEntity == other.vfxPlaceOnEntity;
     }
 
     @Override
     public int hashCode() {
         return editorPreview
                 ? Objects.hash(subtractEyeHeight, includeHidden, partSelection, armorTextureFilter,
-                        snapshotMode, snapshotSlots, snapshotFreezeFacing)
+                        snapshotMode, snapshotSlots, snapshotFreezeFacing,
+                        vfxPlaceOnEntity)
                 : System.identityHashCode(this);
     }
 }

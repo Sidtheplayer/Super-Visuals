@@ -5,7 +5,6 @@ import com.lowdragmc.photon.client.gameobject.IFXObject;
 import com.lowdragmc.photon.client.gameobject.emitter.data.MaterialSetting;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.IMaterial;
 import com.lowdragmc.photon.client.gameobject.emitter.data.material.UIResourceMaterial;
-import com.lowdragmc.photon.client.gameobject.emitter.data.model.DynamicMeshSource;
 import com.lowdragmc.photon.client.gameobject.emitter.data.model.IModelSource;
 import com.lowdragmc.photon.client.gameobject.emitter.data.model.ResourceMeshSource;
 import com.lowdragmc.photon.client.gameobject.emitter.data.shape.MeshData;
@@ -46,7 +45,7 @@ public class EntityEffectExecutorMixin {
     }
 
     @Unique
-    private final Map<PeakFX$SourceKey, DynamicMeshSource> PeakFX$sources = new HashMap<>();
+    private final Map<PeakFX$SourceKey, LivingEpicFightDynamicMesh> PeakFX$sources = new HashMap<>();
 
     @Inject(method = "updateFXObjectFrame", at = @At("TAIL"))
     private void PeakFX$bindEmitterModel(IFXObject fxObject, float partialTicks, CallbackInfo ci) {
@@ -55,12 +54,10 @@ public class EntityEffectExecutorMixin {
         if (values.renderer.renderMode.get() != ParticleRendererSetting.Mode.Model) return;
 
         // swap template for a runtime bound to this entity
-        var currentSource = values.renderer.getModelSource();
+        // getModel().getSource(), not getModelSource(): the latter returns textured() for "own" materials
+        var currentSource = values.renderer.getModel().getSource();
         boolean alreadySwapped =
                 currentSource instanceof SnapshotMeshSource
-                        || (currentSource instanceof DynamicMeshSource dms
-                        && dms.getDynamic() instanceof LivingEpicFightDynamicMesh m
-                        && !m.isEditorTemplate())
                         || (currentSource instanceof LivingEpicFightDynamicMesh dynamicMesh
                         && !dynamicMesh.isEditorTemplate());
         if (!alreadySwapped) {
@@ -77,14 +74,12 @@ public class EntityEffectExecutorMixin {
                         template.getPartSelection(),
                         template.getArmorTextureFilter() == null ? "" : template.getArmorTextureFilter());
                 var source = PeakFX$sources.computeIfAbsent(key,
-                        k -> new DynamicMeshSource(template.createRuntime(entity)));
+                        k -> template.createRuntime(entity));
                 values.renderer.model.set(new MeshData(source));
             }
         }
 
-        // get the mesh by unwrapping DynamicMeshSource
-        IModelSource resolvedSource = values.renderer.getModelSource();
-        if (resolvedSource instanceof DynamicMeshSource dms) resolvedSource = (IModelSource) dms.getDynamic();
+        IModelSource resolvedSource = values.renderer.getModel().getSource();
         if (resolvedSource instanceof SnapshotMeshSource snapshots) resolvedSource = snapshots.live();
         LivingEpicFightDynamicMesh mesh;
         if (resolvedSource instanceof LivingEpicFightDynamicMesh m) {

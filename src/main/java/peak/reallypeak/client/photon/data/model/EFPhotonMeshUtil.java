@@ -6,6 +6,8 @@ import com.lowdragmc.photon.client.gameobject.emitter.data.shape.MeshData;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.tags.ItemTags;
+import net.minecraft.world.item.component.DyedItemColor;
 import net.minecraft.world.item.ArmorItem;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.api.distmarker.Dist;
@@ -161,6 +163,17 @@ public class EFPhotonMeshUtil {
                                         OpenMatrix4f[] poses, float yOffset, boolean includeHidden) {
         PhotonMesh.Builder builder = new PhotonMesh.Builder();
         for (SkinnedMesh mesh : meshes) bakeMeshInto(builder, mesh, armature, poses, yOffset, includeHidden);
+        return builder.build();
+    }
+
+    /** Like {@link #bakeMeshes}, with one submesh per skinned mesh so each can have its own texture. */
+    public static PhotonMesh bakeSubmeshes(List<SkinnedMesh> meshes, Armature armature,
+                                           OpenMatrix4f[] poses, float yOffset, boolean includeHidden) {
+        PhotonMesh.Builder builder = new PhotonMesh.Builder();
+        for (SkinnedMesh mesh : meshes) {
+            bakeMeshInto(builder, mesh, armature, poses, yOffset, includeHidden);
+            builder.endSubmesh();
+        }
         return builder.build();
     }
 
@@ -324,7 +337,7 @@ public class EFPhotonMeshUtil {
     // in EFPhotonMeshUtil:
 
     /** One armor piece paired with the texture its UVs reference. */
-    public record ArmorEntry(SkinnedMesh mesh, @Nullable ResourceLocation texture) {}
+    public record ArmorEntry(SkinnedMesh mesh, @Nullable ResourceLocation texture, int tint) {}
 
     public static List<ArmorEntry> collectArmorEntries(LivingEntityPatch<?> patch) {
         List<ArmorEntry> result = new ArrayList<>();
@@ -334,7 +347,9 @@ public class EFPhotonMeshUtil {
             if (armor == null) continue;
             ResourceLocation tex = WearableItemLayer.getArmorResource(patch.getOriginal(), stack,
                     stack.getEquipmentSlot(), null);
-            result.add(new ArmorEntry(armor, tex));
+            int tint = stack.is(ItemTags.DYEABLE)
+                    ? DyedItemColor.getOrDefault(stack, DyedItemColor.LEATHER_COLOR) : -1;
+            result.add(new ArmorEntry(armor, tex, tint));
         }
         return result;
     }

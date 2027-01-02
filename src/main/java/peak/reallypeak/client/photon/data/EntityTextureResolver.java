@@ -93,7 +93,7 @@ public final class EntityTextureResolver {
     }
 
     /** {@code getTextureLocation} is on the base EntityRenderer, hence the raw cast. */
-    static ResourceLocation bodyTexture(LivingEntity entity) {
+    public static ResourceLocation bodyTexture(LivingEntity entity) {
         var renderer = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity);
         return renderer.getTextureLocation(entity);
     }
@@ -127,7 +127,7 @@ public final class EntityTextureResolver {
             return previewEntity;
         }
         var location = ResourceLocation.tryParse(id);
-        // the entity type registry is defaulted: an unknown id would silently give a pig
+        // the entity type registry is defaulted -- an unknown id would silently give a pig?
         if (location == null || !BuiltInRegistries.ENTITY_TYPE.containsKey(location)) return null;
         try {
             Entity created = BuiltInRegistries.ENTITY_TYPE.get(location).create(level);

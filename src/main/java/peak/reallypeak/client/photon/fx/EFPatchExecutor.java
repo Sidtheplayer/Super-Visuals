@@ -17,6 +17,7 @@ import yesman.epicfight.api.animation.Animator;
 import yesman.epicfight.api.animation.Joint;
 import yesman.epicfight.api.animation.Pose;
 import yesman.epicfight.api.client.animation.property.TrailInfo;
+import net.minecraft.world.entity.Entity;
 import yesman.epicfight.api.utils.math.OpenMatrix4f;
 import yesman.epicfight.api.utils.math.Vec3f;
 import yesman.epicfight.main.EpicFightSharedConstants;
@@ -47,6 +48,12 @@ public class EFPatchExecutor extends FXEffectExecutor {
 
         setAllowMulti(true);
         setForcedDeath(true);
+    }
+
+    /** VFX graphs, beam raycasts and "ignore owner" collision all ask who the effect belongs to. */
+    @Override
+    public Entity owner() {
+        return entityPatch.getOriginal();
     }
 
     @Override

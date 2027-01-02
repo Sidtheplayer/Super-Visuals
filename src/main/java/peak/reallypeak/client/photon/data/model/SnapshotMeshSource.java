@@ -10,7 +10,6 @@ import net.neoforged.api.distmarker.OnlyIn;
 
 import java.util.Map;
 import java.util.WeakHashMap;
-import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * <p>After images: each particle draws the pose the entity had when that particle was born.</p>
@@ -23,34 +22,13 @@ import java.util.concurrent.atomic.AtomicLong;
 @OnlyIn(Dist.CLIENT)
 public final class SnapshotMeshSource extends MultiMeshModelSource {
 
-    // global, so a slot's new contents never carry a revision its GPU backend already uploaded
-    private static final AtomicLong REVISIONS = new AtomicLong();
-
-    private static final class Slot implements IModelSource {
-        private PhotonMesh mesh = PhotonMesh.EMPTY;
-        private long generation;
-
-        @Override
-        public PhotonMesh getMesh() {
-            return mesh;
-        }
-
-        @Override
-        public void invalidate() {
-        }
-
-        @Override
-        public IModelSource copy() {
-            return this;
-        }
-    }
-
     private record Binding(int serial, int slot, long generation) {
     }
 
     private final LivingEpicFightDynamicMesh live;
     private final boolean freezeFacing;
-    private final Slot[] slots;
+    private final EpicFightMeshView[] slots;
+    private final long[] generations;
     private final Map<TileParticle, Binding> bindings = new WeakHashMap<>();
 
     private int newest;
@@ -60,9 +38,10 @@ public final class SnapshotMeshSource extends MultiMeshModelSource {
     public SnapshotMeshSource(LivingEpicFightDynamicMesh live, int slotCount, boolean freezeFacing) {
         this.live = live;
         this.freezeFacing = freezeFacing;
-        this.slots = new Slot[Math.max(1, slotCount) + 1];
+        this.slots = new EpicFightMeshView[Math.max(1, slotCount) + 1];
+        this.generations = new long[slots.length];
         for (int i = 0; i < slots.length; i++) {
-            slots[i] = new Slot();
+            slots[i] = EpicFightMeshView.blank();
             addSource(slots[i], 1f);
         }
     }
@@ -74,7 +53,7 @@ public final class SnapshotMeshSource extends MultiMeshModelSource {
     /** Gives {@code particle} the pose of this moment. Called at birth. */
     public void capture(TileParticle particle) {
         int slot = snapshot();
-        bindings.put(particle, new Binding(particle.getSerial(), slot, slots[slot].generation));
+        bindings.put(particle, new Binding(particle.getSerial(), slot, generations[slot]));
     }
 
     /** Freezes the live pose, reusing the newest slot if nothing moved. 0 = nothing to freeze. */
@@ -93,9 +72,8 @@ public final class SnapshotMeshSource extends MultiMeshModelSource {
         var frozen = live.geometry().clone();
         if (freezeFacing) rotateY(frozen, (float) Math.toRadians(180f - yaw));
 
-        var slot = slots[newest];
-        slot.mesh = topology.withGeometry(frozen, null, REVISIONS.incrementAndGet());
-        slot.generation++;
+        slots[newest].store(topology, live.currentLayers(), frozen);
+        generations[newest]++;
         return newest;
     }
 
@@ -127,7 +105,7 @@ public final class SnapshotMeshSource extends MultiMeshModelSource {
             binding = bindings.get(particle);
         }
         // its slot was reused: hide it, rather than jump to a newer pose
-        return slots[binding.slot()].generation == binding.generation() ? binding.slot() : 0;
+        return generations[binding.slot()] == binding.generation() ? binding.slot() : 0;
     }
 
     @Override

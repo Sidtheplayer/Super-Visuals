@@ -22,6 +22,8 @@ import yesman.epicfight.world.capabilities.entitypatch.LivingEntityPatch;
 @Mixin(value = ReuseableEvents.class, remap = false)
 public class WomReusableEventsMixin {
 
+
+
     @Inject(method = "enderblaster_shoot", at = @At("TAIL"))
     private static void sid$InjectIntoEnderShoot(LivingEntityPatch<?> entitypatch, Joint joint, int amount, float radius, Vec2f angle, CallbackInfo ci){
         FX fx = FXHelper.getFX(SuperVisuals.id("ender_shoot"));
@@ -36,7 +38,6 @@ public class WomReusableEventsMixin {
         executor.setScale(1,1,1);
         executor.setForcedDeath(false);
         executor.start();
-
     }
 
 

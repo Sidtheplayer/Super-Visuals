@@ -19,7 +19,7 @@ public class TileParticleSnapshotMixin {
     private void superVisuals$captureSnapshot(CallbackInfo ci) {
         var particle = (TileParticle) (Object) this;
         if (particle.getEmitter() instanceof ParticleEmitter emitter
-                && emitter.runtime().renderer.getModelSource() instanceof SnapshotMeshSource snapshots) {
+                && emitter.runtime().renderer.getModel().getSource() instanceof SnapshotMeshSource snapshots) {
             snapshots.capture(particle);
         }
     }
