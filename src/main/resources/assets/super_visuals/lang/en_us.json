@@ -41,6 +41,9 @@
   "photon.model_source.epicfight_model.snapshot_slots.tips": "Maximum distinct after images visible at once. The oldest disappear when exceeded.",
   "photon.model_source.epicfight_model.snapshot_freeze_facing.tips": "Keep the entity's body rotation from spawn time. Untick if after images come out rotated twice.",
 
+  "LivingEpicFightDynamicMesh.vfxPlaceOnEntity": "VFX: Place On Entity",
+  "photon.model_source.epicfight_model.vfx_place_on_entity.tips": "In VFX graphs, put the mesh where the entity is and facing the way it faces. Off: model space at the effect object.",
+
   "photon.material.player_texture": "Player Skin Texture",
   "photon.material.various_utility_texture" : "Various Utility Texture",
   "VariousUtilityTextureMaterial.textureMode": "Texture Mode",
