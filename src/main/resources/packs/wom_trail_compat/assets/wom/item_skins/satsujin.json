@@ -6,7 +6,7 @@
     	"end_pos": [0.0, 0.1, -2.0],
     	"lifetime": 6,
 		"interpolations": 24,
-    	"texture_path": "wom:textures/particle/satsujin/weapon_trail/basic.png",
+    	"texture_path": "wom:textures/particle/satsujin/weapon_trail/basic.png_dr",
     	"particle_type": "super_visuals:trail_proxy"
     },
     "lefthand_model": "satsujin_sheath",

@@ -5,6 +5,9 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AraTrailParticleAccessor",
+    "EntityFormMixin",
+    "EntityFormPartMixin",
+    "EntityLimbsMixin",
     "MaterialResourceExportMixin",
     "ModelTextureInvoker",
     "SkillMixin",
